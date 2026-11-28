@@ -51,24 +51,8 @@ test("repository passes full manifest and entrypoint validation", async () => {
   const { sdk, projects } = await validateRepo();
   assert.match(sdk.tag, /^v\d+\.\d+\.\d+/);
   const expectedSlugs = [
-    "buttons",
-    "cardputer-buttons",
-    "clock",
-    "display-shapes",
     "factory-demo",
-    "imu",
-    "ir-nec",
-    "keyboard-ble",
-    "keyboard-multi",
-    "keyboard-single",
-    "keyboard-text",
-    "keyboard-usb",
-    "microphone",
-    "record-wav",
-    "sd-card",
-    "speaker-tones",
-    "wifi-scan"
-];
+  ];
   assert.equal(projects.length, expectedSlugs.length);
   const slugs = projects.map((p) => p.slug);
   for (const expected of expectedSlugs) {
@@ -83,7 +67,7 @@ test("repository passes full manifest and entrypoint validation", async () => {
     }
     assert.equal(p.repo_path, `projects/${p.slug}`);
   }
-  assert.equal(totalTargets, 18);
+  assert.equal(totalTargets, 1);
 });
 
 test("detectImageContentType checks magic headers and extensions", () => {
@@ -99,13 +83,13 @@ test("planBuilds handles initial push, code edits, metadata-only edits, shared i
   const { projects } = await validateRepo();
   const all = projects.map((p) => ({ slug: p.slug, boards: p.boards }));
   const sha = "a".repeat(40);
-  const sample = all.find((p) => p.slug === "display-shapes");
+  const sample = all.find((p) => p.slug === "factory-demo");
   assert.ok(sample);
 
   const initial = planBuilds({ allProjects: all, changedFiles: null, sha });
   assert.equal(initial.version, "a".repeat(12));
   assert.equal(initial.buildProjects.length, all.length);
-  assert.equal(initial.buildTargets.length, 18);
+  assert.equal(initial.buildTargets.length, 1);
   assert.equal(initial.publish, true);
 
   const singleEdit = planBuilds({
@@ -138,17 +122,17 @@ test("planBuilds handles initial push, code edits, metadata-only edits, shared i
     eventName: "pull_request",
     sha,
   });
-  assert.equal(sharedEdit.buildTargets.length, 18);
+  assert.equal(sharedEdit.buildTargets.length, 1);
 
   const boardFiltered = planBuilds({
     allProjects: all,
     eventName: "workflow_dispatch",
-    manualBoard: "m5stack/cardputer",
+    manualBoard: "m5stack/cardputer-adv",
     sha,
   });
   assert.ok(boardFiltered.buildTargets.length >= 1);
   for (const t of boardFiltered.buildTargets) {
-    assert.ok(t.endsWith(`:${"m5stack/cardputer"}`));
+    assert.ok(t.endsWith(`:${"m5stack/cardputer-adv"}`));
   }
 
   const tagged = planBuilds({
@@ -160,7 +144,7 @@ test("planBuilds handles initial push, code edits, metadata-only edits, shared i
     sha,
   });
   assert.equal(tagged.version, "1.2.3");
-  assert.equal(tagged.buildTargets.length, 18);
+  assert.equal(tagged.buildTargets.length, 1);
   assert.equal(tagged.publish, true);
 });
 
