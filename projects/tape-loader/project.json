@@ -1,0 +1,16 @@
+{
+  "id": "dbb0e03f-d6fe-4e06-86dc-a77bb761c3cf",
+  "name": "Cardputer 8-Bit Tape Loader",
+  "description": "Load uncompressed 8-bit computer tape images (.tap, .tzx, .cas, .uef, .hq, .cdt) from SD card for Commodore, ZX Spectrum, MSX, Acorn/BBC Micro, Dragon/CoCo, Oric, and Amstrad on Cardputer v1.1 and Cardputer-Adv.",
+  "boards": [
+    "m5stack/cardputer",
+    "m5stack/cardputer-adv"
+  ],
+  "upstream": "https://github.com/slowlane112/Cardputer_8_Bit_Tape_Loader/tree/40bdeda4c30b8d7b74e28b87ab0cea68277718d6",
+  "tags": [
+    "retro",
+    "audio",
+    "utility"
+  ],
+  "author_id": "slowlane112"
+}

@@ -1,0 +1,377 @@
+diff --git a/main/apps/app_set_wifi/app_set_wifi.cpp b/main/apps/app_set_wifi/app_set_wifi.cpp
+index 59ae6a6..fca4119 100644
+--- a/main/apps/app_set_wifi/app_set_wifi.cpp
++++ b/main/apps/app_set_wifi/app_set_wifi.cpp
+@@ -4,6 +4,8 @@
+  * SPDX-License-Identifier: MIT
+  */
+ #include "app_set_wifi.h"
++#include "eh_agent.h"
++#include <esp_wifi.h>
+ #include "assets/set_wifi_big.h"
+ #include "assets/set_wifi_small.h"
+ #include <apps/utils/audio/audio.h>
+@@ -28,15 +30,7 @@ AppSetWiFi::~AppSetWiFi()
+ void AppSetWiFi::onCreate()
+ {
+     mclog::tagInfo(getAppInfo().name, "on create");
+-
+-    load_saved_wifi_settings();
+-    if (!_wifi_ssid.empty() && !_wifi_password.empty()) {
+-        mclog::tagInfo(getAppInfo().name, "found saved wifi settings, attempting auto connect");
+-        _current_state = STATE_CONNECTING;
+-        render_interface();
+-        GetHAL().wifiConnectBackground(_wifi_ssid, _wifi_password);
+-        mclog::tagInfo(getAppInfo().name, "auto connect initiated");
+-    }
++    // EspHub manages automatic Wi-Fi station connection on boot.
+ }
+ 
+ void AppSetWiFi::onOpen()
+@@ -50,7 +44,10 @@ void AppSetWiFi::onOpen()
+     _current_state     = STATE_INIT;
+     _connection_result = false;
+ 
+-    load_saved_wifi_settings();
++    wifi_ap_record_t ap{};
++    if (esp_wifi_sta_get_ap_info(&ap) == ESP_OK) {
++        _wifi_ssid.assign(reinterpret_cast<const char*>(ap.ssid), strnlen(reinterpret_cast<const char*>(ap.ssid), 32));
++    }
+ 
+     // Setup keyboard event handler
+     _key_event_slot_id = GetHAL().keyboard.onKeyEvent.connect(
+@@ -286,7 +283,7 @@ void AppSetWiFi::show_password_prompt()
+ void AppSetWiFi::show_connection_status()
+ {
+     GetHAL().canvas.setTextColor(TFT_ORANGE, THEME_COLOR_BG);
+-    GetHAL().canvas.printf("WiFi config:\n- %s\n- %s\n", _wifi_ssid.c_str(), _wifi_password.c_str());
++    GetHAL().canvas.printf("WiFi: %s\n", _wifi_ssid.c_str());
+     GetHAL().canvas.println("Connecting...");
+     GetHAL().canvas.setTextColor(TFT_WHITE, THEME_COLOR_BG);
+     GetHAL().pushCanvas();
+@@ -296,8 +293,7 @@ void AppSetWiFi::connect_to_wifi()
+ {
+     mclog::tagInfo(getAppInfo().name, "attempting WiFi connection to \"{}\"", _wifi_ssid);
+ 
+-    // Init and connect
+-    GetHAL().wifiInit();
++    // Connect via EspHub
+     _connection_result = GetHAL().wifiConnect(_wifi_ssid, _wifi_password);
+ 
+     mclog::tagInfo(getAppInfo().name, "WiFi connection result: {}", _connection_result ? "success" : "failed");
+diff --git a/main/hal/hal.cpp b/main/hal/hal.cpp
+index fb1ea03..ddc3527 100644
+--- a/main/hal/hal.cpp
++++ b/main/hal/hal.cpp
+@@ -4,6 +4,7 @@
+  * SPDX-License-Identifier: MIT
+  */
+ #include "hal.h"
++#include "eh_agent.h"
+ #include "hal_config.h"
+ #include <apps/utils/audio/audio.h>
+ #include <mooncake_log.h>
+@@ -160,6 +161,7 @@ void Hal::init()
+     mclog::tagInfo(_tag, "init");
+ 
+     M5.begin();
++    M5.Display.setRotation(0);
+     M5.Display.setBrightness(0);
+     M5.Speaker.begin();  // Codec takes some time to initialize
+ 
+@@ -168,6 +170,7 @@ void Hal::init()
+     keyboard_init();
+     setting_init();
+     spi_init();
++    start_sntp();
+ 
+ #if CPU_USAGE_MONITORING_ENABLED
+     startSystemMonitorTask();
+@@ -247,14 +250,7 @@ void Hal::setting_init()
+ {
+     mclog::tagInfo(_tag, "setting init");
+ 
+-    esp_err_t ret = nvs_flash_init();
+-    if (ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+-        mclog::tagWarn(_tag, "erasing NVS flash to fix corruption");
+-        ESP_ERROR_CHECK(nvs_flash_erase());
+-        ret = nvs_flash_init();
+-    }
+-    ESP_ERROR_CHECK(ret);
+-
++    // EspHub already initialized NVS before launching the UI.
+     _settings = new Settings("cardputer", true);
+ }
+ 
+@@ -289,7 +285,7 @@ void Hal::keyboard_init()
+ #include <vector>
+ #include <time.h>
+ #include <sys/time.h>
+-#include <esp_sntp.h>
++#include <esp_netif_sntp.h>
+ 
+ void Hal::wifiScan(std::vector<ScanResult_t>& scanResult)
+ {
+@@ -450,196 +446,78 @@ static void wifi_event_handler(void* arg, esp_event_base_t event_base, int32_t e
+ 
+ void Hal::wifiInit()
+ {
+-    mclog::tagInfo(_tag, "wifi init");
++    mclog::tagInfo(_tag, "wifi init (EspHub-managed)");
+ 
+     if (_is_wifi_inited) {
+         return;
+     }
+ 
+-    ESP_ERROR_CHECK(nvs_flash_init());
+-    ESP_ERROR_CHECK(esp_netif_init());
+-    ESP_ERROR_CHECK(esp_event_loop_create_default());
+-    esp_netif_t* sta_netif = esp_netif_create_default_wifi_sta();
+-    assert(sta_netif);
+-
+-    wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
+-    ESP_ERROR_CHECK(esp_wifi_init(&cfg));
+-    ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
+-
+     if (!s_wifi_event_group) {
+         s_wifi_event_group = xEventGroupCreate();
+     }
+ 
++    // EspHub already initialized netif, default event loop, and Wi-Fi STA.
+     ESP_ERROR_CHECK(
+-        esp_event_handler_instance_register(WIFI_EVENT, ESP_EVENT_ANY_ID, &wifi_event_handler, nullptr, nullptr));
+-    ESP_ERROR_CHECK(
+-        esp_event_handler_instance_register(IP_EVENT, IP_EVENT_STA_GOT_IP, &wifi_event_handler, nullptr, nullptr));
+-
+-    ESP_ERROR_CHECK(esp_wifi_start());
++        esp_event_handler_instance_register(WIFI_EVENT, WIFI_EVENT_SCAN_DONE, &wifi_event_handler, nullptr, nullptr));
+     _is_wifi_inited = true;
+ }
+ 
+ void Hal::wifiDeinit()
+ {
+-    mclog::tagInfo(_tag, "wifi deinit");
+-
+-    if (!_is_wifi_inited) {
+-        return;
+-    }
+-
+-    esp_wifi_stop();
+-    esp_wifi_deinit();
+-    _is_wifi_inited = false;
++    // EspHub owns the Wi-Fi station lifecycle.
+ }
+ 
+ void Hal::wifiConnectBackground(const std::string& ssid, const std::string& password)
+ {
+-    mclog::tagInfo(_tag, "wifi connect (background) to ssid: {} password: {}", ssid, password);
+-
+-    if (!_is_wifi_inited) {
+-        wifiInit();
+-    }
+-
+-    wifiDisconnect();
+-
+-    // Hold until wifi started
+-    xEventGroupWaitBits(s_wifi_event_group, WIFI_STARTED_BIT, pdFALSE, pdFALSE, pdMS_TO_TICKS(3000));
+-
+-    // Reset event status
+-    xEventGroupClearBits(s_wifi_event_group, WIFI_CONNECTED_BIT | WIFI_FAIL_BIT | WIFI_DISCONNECTED_BIT);
+-
+-    // Set Wi-Fi config
+-    wifi_config_t wifi_config = {};
+-    strncpy((char*)wifi_config.sta.ssid, ssid.c_str(), sizeof(wifi_config.sta.ssid));
+-    strncpy((char*)wifi_config.sta.password, password.c_str(), sizeof(wifi_config.sta.password));
+-
+-    ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &wifi_config));
+-    ESP_ERROR_CHECK(esp_wifi_connect());
+-    _is_wifi_background_pending = true;
+-    _is_wifi_background_connected  = false;
++    eh_wifi_join(ssid.c_str(), password.c_str(), false);
+ }
+ 
+-bool Hal::wifiConnectBackgroundCheck() {
+-    if (_is_wifi_background_pending && _is_wifi_background_connected) {
+-        _is_wifi_background_pending = false;
+-        mclog::tagInfo(_tag, "wifi background connect succeeded");
+-        _is_wifi_connected = true;
+-        start_sntp();
+-        return true;
+-    }
++bool Hal::wifiConnectBackgroundCheck()
++{
+     return false;
+ }
+ 
+ bool Hal::wifiConnect(const std::string& ssid, const std::string& password)
+ {
+-    // reset background connect flags
+-    _is_wifi_background_pending = false;
+-    _is_wifi_background_connected  = false;
+-
+-    mclog::tagInfo(_tag, "wifi connect to ssid: {} password: {}", ssid, password);
+-
+-    if (!_is_wifi_inited) {
+-        wifiInit();
+-    }
+-
+-    wifiDisconnect();
+-
+-    // Hold until wifi started
+-    xEventGroupWaitBits(s_wifi_event_group, WIFI_STARTED_BIT, pdFALSE, pdFALSE, pdMS_TO_TICKS(3000));
+-
+-    // Reset event status
+-    xEventGroupClearBits(s_wifi_event_group, WIFI_CONNECTED_BIT | WIFI_FAIL_BIT | WIFI_DISCONNECTED_BIT);
+-
+-    // Set Wi-Fi config
+-    wifi_config_t wifi_config = {};
+-    strncpy((char*)wifi_config.sta.ssid, ssid.c_str(), sizeof(wifi_config.sta.ssid));
+-    strncpy((char*)wifi_config.sta.password, password.c_str(), sizeof(wifi_config.sta.password));
+-
+-    ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &wifi_config));
+-    ESP_ERROR_CHECK(esp_wifi_connect());
+-
+-    // Wait for connection result
+-    EventBits_t bits = xEventGroupWaitBits(s_wifi_event_group, WIFI_CONNECTED_BIT | WIFI_FAIL_BIT, pdTRUE, pdFALSE,
+-                                           pdMS_TO_TICKS(10000));
+-
+-    if (bits & WIFI_CONNECTED_BIT) {
+-        mclog::tagInfo(_tag, "connected to SSID: {}", ssid);
+-        _is_wifi_connected = true;
+-        start_sntp();
+-        return true;
+-    } else if (bits & WIFI_FAIL_BIT) {
+-        mclog::tagError(_tag, "failed to connect to SSID: {}", ssid);
+-        return false;
+-    } else {
+-        mclog::tagError(_tag, "wifi connect timeout");
++    if (!eh_wifi_join(ssid.c_str(), password.c_str(), false)) {
+         return false;
+     }
++    for (int i = 0; i < 100; ++i) {
++        const char* state = eh_wifi_join_state();
++        if (strcmp(state, "joining") != 0) {
++            return strcmp(state, "saved") == 0;
++        }
++        vTaskDelay(pdMS_TO_TICKS(100));
++    }
++    return isWifiConnected();
+ }
+ 
+-void Hal::wifiDisconnect()
++bool Hal::isWifiConnected() const
+ {
+-    mclog::tagInfo(_tag, "wifi disconnect");
+-
+-    if (!_is_wifi_inited) {
+-        return;
+-    }
+-
+-    if (!_is_wifi_connected) {
+-        return;
+-    }
+-
+-    // Hold until wifi started
+-    xEventGroupWaitBits(s_wifi_event_group, WIFI_STARTED_BIT, pdFALSE, pdFALSE, pdMS_TO_TICKS(3000));
+-
+-    // Disconnect old connection
+-    ESP_ERROR_CHECK(esp_wifi_disconnect());
+-
+-    // Wait for disconnect result
+-    xEventGroupWaitBits(s_wifi_event_group, WIFI_DISCONNECTED_BIT, pdFALSE, pdFALSE, pdMS_TO_TICKS(5000));
+-
+-    // Reset event status
+-    xEventGroupClearBits(s_wifi_event_group, WIFI_CONNECTED_BIT | WIFI_FAIL_BIT | WIFI_DISCONNECTED_BIT);
+-
+-    stop_sntp();
+-
+-    _is_wifi_connected = false;
++    wifi_ap_record_t ap{};
++    return esp_wifi_sta_get_ap_info(&ap) == ESP_OK;
+ }
+ 
+-void Hal::start_sntp()
++void Hal::wifiDisconnect()
+ {
+-    mclog::tagInfo(_tag, "start sntp");
+-
+-    if (!_is_wifi_connected) {
+-        mclog::tagError(_tag, "wifi not connected");
+-        return;
+-    }
+-
+-    // Set timezone to UTC+8
+-    setenv("TZ", "CST-8", 1);
+-    tzset();
+-
+-    esp_sntp_setoperatingmode(SNTP_OPMODE_POLL);
+-    esp_sntp_setservername(0, "pool.ntp.org");
+-    esp_sntp_init();
++    // EspHub owns the Wi-Fi station lifecycle.
+ }
+ 
+-void Hal::stop_sntp()
++void Hal::start_sntp()
+ {
+-    mclog::tagInfo(_tag, "stop sntp");
+-
+-    if (!_is_wifi_connected) {
+-        mclog::tagError(_tag, "wifi not connected");
+-        return;
+-    }
+-
+-    esp_sntp_stop();
++    esp_sntp_config_t config = ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.org");
++    ESP_ERROR_CHECK(esp_netif_sntp_init(&config));
+ }
+ 
+-void Hal::on_wifi_scan_done()
++void Hal::stop_sntp()
+ {
+-    // mclog::tagInfo(_tag, "wifi scan done event");
+-    _is_wifi_scan_in_progress = false;
+-    _is_wifi_scan_done = true;
++    esp_netif_sntp_deinit();
++}
++
++void Hal::on_wifi_scan_done()
++{
++    _is_wifi_scan_in_progress = false;
++    _is_wifi_scan_done = true;
+ }
+ 
+ /* -------------------------------------------------------------------------- */
+diff --git a/main/hal/hal.h b/main/hal/hal.h
+index 8598ffc..7f03048 100644
+--- a/main/hal/hal.h
++++ b/main/hal/hal.h
+@@ -89,10 +89,7 @@ public:
+     void on_wifi_scan_done();
+     void wifiConnectBackground(const std::string& ssid, const std::string& password);
+     bool wifiConnect(const std::string& ssid, const std::string& password);
+-    bool isWifiConnected() const
+-    {
+-        return _is_wifi_connected;
+-    }
++    bool isWifiConnected() const;
+     void wifiDisconnect();
+     bool wifiConnectBackgroundCheck();
+ 
+diff --git a/main/hal/utils/ble_hid_device/ble_hid_device_helper.c b/main/hal/utils/ble_hid_device/ble_hid_device_helper.c
+index 6efca55..5fc3b5d 100644
+--- a/main/hal/utils/ble_hid_device/ble_hid_device_helper.c
++++ b/main/hal/utils/ble_hid_device/ble_hid_device_helper.c
+@@ -923,12 +923,7 @@ void _demo_app_main(void)
+     ESP_LOGE(TAG, "Please turn on BT HID device or BLE!");
+     return;
+ #endif
+-    ret = nvs_flash_init();
+-    if (ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+-        ESP_ERROR_CHECK(nvs_flash_erase());
+-        ret = nvs_flash_init();
+-    }
+-    ESP_ERROR_CHECK(ret);
++    // EspHub already initialized the shared NVS partition before app startup.
+ 
+     ESP_LOGI(TAG, "setting hid gap, mode:%d", HID_DEV_MODE);
+     ret = esp_hid_gap_init(HID_DEV_MODE);

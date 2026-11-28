@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: Apache-2.0
+#include "eh_agent.h"
+
+extern "C" void tape_loader_main();
+
+extern "C" void app_main()
+{
+    ESP_ERROR_CHECK(eh_agent_start());
+    tape_loader_main();
+}

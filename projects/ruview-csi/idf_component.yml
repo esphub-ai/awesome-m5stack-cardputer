@@ -1,0 +1,3 @@
+dependencies:
+  ruview_csi:
+    path: "${EH_PROJECT_DIR}/ruview_csi"

@@ -1,0 +1,3 @@
+dependencies:
+  xiaozhi_adv_car:
+    path: "${EH_PROJECT_DIR}/xiaozhi_adv_car"

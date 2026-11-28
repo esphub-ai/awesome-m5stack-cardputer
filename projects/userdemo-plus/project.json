@@ -1,0 +1,15 @@
+{
+  "id": "72e30690-66ae-48e8-be21-1cd6d1cfded5",
+  "name": "Cardputer-Adv UserDemo Plus",
+  "description": "Enhanced M5Stack Cardputer-Adv multi-app launcher by WuSiYu with WebRadio streaming (background playback), timer and stopwatch in Clock, non-blocking multi-page Wi-Fi scanner, screen brightness hotkeys, and system bar battery voltage & heap monitor.",
+  "boards": [
+    "m5stack/cardputer-adv"
+  ],
+  "upstream": "https://github.com/WuSiYu/M5Cardputer-UserDemo-Plus/tree/2bfbc389feca8d10e94664eae87ee98e59c39c62",
+  "tags": [
+    "launcher",
+    "radio",
+    "utility"
+  ],
+  "author_id": "wusiyu"
+}

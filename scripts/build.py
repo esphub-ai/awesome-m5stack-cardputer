@@ -227,6 +227,7 @@ def build_project(
         f"-DEH_SDK_TAG={sdk_tag}",
         f"-DEH_PROJECT_DIR={project_dir.resolve()}",
         f"-DEH_APP_NAME={slug}",
+        f"-DEH_BOARD_ID={board_id}",
     ]
     if "m5_board_id" in board:
         options.append(f"-DEH_M5_BOARD_ID={board['m5_board_id']}")

@@ -1,0 +1,18 @@
+diff --git a/main/nvs.c b/main/nvs.c
+index 8e31d6b..f18f09c 100644
+--- a/main/nvs.c
++++ b/main/nvs.c
+@@ -9,12 +9,7 @@
+ 
+ void nvs_init(void)
+ {
+-	esp_err_t err = nvs_flash_init();
+-    if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+-        printf("NVS Error\n");
+-        ESP_ERROR_CHECK(nvs_flash_erase());
+-        ESP_ERROR_CHECK(nvs_flash_init());
+-    }
++    // EspHub already initialized the shared NVS partition before app startup.
+ }
+ 
+ uint8_t nvs_get_value(const char *name, uint8_t default_value) {

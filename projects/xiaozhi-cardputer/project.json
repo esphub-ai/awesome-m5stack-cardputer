@@ -1,0 +1,15 @@
+{
+  "id": "ee854148-8baf-4ca4-acda-a7520f546d84",
+  "name": "Xiaozhi Cardputer",
+  "description": "XiaoZhi AI voice assistant firmware ported for M5Stack Cardputer v1.1 (PDM microphone + I2S speaker, ST7789 display) with EspHub-managed Wi-Fi and OTA.",
+  "boards": [
+    "m5stack/cardputer"
+  ],
+  "upstream": "https://github.com/grvmind/xiaozhi-cardputer/tree/aa3d7d0736a77367521b840be9f9ccad31729052",
+  "tags": [
+    "ai",
+    "voice",
+    "xiaozhi"
+  ],
+  "author_id": "grvmind"
+}
