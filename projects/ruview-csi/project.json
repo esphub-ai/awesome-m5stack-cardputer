@@ -1,0 +1,16 @@
+{
+  "id": "cb4b9518-4499-47bb-b5c4-ca9911f432a1",
+  "name": "RuView Wi-Fi CSI Node",
+  "description": "ESP32-S3 Wi-Fi Channel State Information (CSI) sensing node from RuView. Streams ADR-018 CSI frames and on-device edge DSP vitals over UDP using the EspHub-managed Wi-Fi connection.",
+  "boards": [
+    "m5stack/cardputer",
+    "m5stack/cardputer-adv"
+  ],
+  "upstream": "https://github.com/ruvnet/RuView/tree/20fba4d97bb718f3f5a8e165ad810442d481443e/firmware/esp32-csi-node",
+  "tags": [
+    "wifi",
+    "csi",
+    "sensing"
+  ],
+  "author_id": "ruvnet"
+}

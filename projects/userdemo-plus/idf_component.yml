@@ -1,0 +1,3 @@
+dependencies:
+  userdemo_plus:
+    path: "${EH_PROJECT_DIR}/userdemo_plus"

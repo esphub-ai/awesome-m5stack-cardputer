@@ -1,0 +1,166 @@
+diff --git a/firmware/esp32-csi-node/main/main.c b/firmware/esp32-csi-node/main/main.c
+index 328c3aa..a912f4f 100644
+--- a/firmware/esp32-csi-node/main/main.c
++++ b/firmware/esp32-csi-node/main/main.c
+@@ -14,9 +14,11 @@
+ #include "esp_system.h"
+ #include "esp_wifi.h"
+ #include "esp_event.h"
++#include "esp_netif.h"
+ #include "esp_log.h"
+ #include "nvs_flash.h"
+ #include "esp_app_desc.h"
++#include "eh_agent.h"
+ #include "sdkconfig.h"
+ #include "led_strip.h"
+ 
+@@ -192,83 +194,50 @@ static void uplink_watchdog_tick(void)
+ }
+ #endif /* CONFIG_UPLINK_WATCHDOG */
+ 
++static bool esphub_sta_has_ip(void)
++{
++    esp_netif_t *sta = esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
++    if (!sta) {
++        return false;
++    }
++    esp_netif_ip_info_t ip_info = {0};
++    return esp_netif_get_ip_info(sta, &ip_info) == ESP_OK && ip_info.ip.addr != 0;
++}
++
+ static void wifi_init_sta(void)
+ {
++    (void)wifi_retry_delay_ms;
++    (void)wifi_reconnect_cb;
++    (void)s_reconnect_timer;
+     s_wifi_event_group = xEventGroupCreate();
+ 
+-    ESP_ERROR_CHECK(esp_netif_init());
+-    ESP_ERROR_CHECK(esp_event_loop_create_default());
+-    esp_netif_create_default_wifi_sta();
+-
+-    wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
+-    ESP_ERROR_CHECK(esp_wifi_init(&cfg));
+-
+-    esp_event_handler_instance_t instance_any_id;
++    /* EspHub already initialized netif, default event loop, and Wi-Fi STA. */
+     esp_event_handler_instance_t instance_got_ip;
+-    ESP_ERROR_CHECK(esp_event_handler_instance_register(
+-        WIFI_EVENT, ESP_EVENT_ANY_ID, &event_handler, NULL, &instance_any_id));
+     ESP_ERROR_CHECK(esp_event_handler_instance_register(
+         IP_EVENT, IP_EVENT_STA_GOT_IP, &event_handler, NULL, &instance_got_ip));
+ 
+-    wifi_config_t wifi_config = {
+-        .sta = {
+-            /* WPA_PSK (not WPA2_PSK) so routers running WPA/WPA2-mixed
+-             * compatibility mode aren't rejected with
+-             * WIFI_REASON_NO_AP_FOUND_IN_AUTHMODE_THRESHOLD (#1050). */
+-            .threshold.authmode = WIFI_AUTH_WPA_PSK,
+-        },
+-    };
+-
+-    /* Copy runtime SSID/password from NVS config */
+-    strlcpy((char *)wifi_config.sta.ssid, g_nvs_config.wifi_ssid,
+-            sizeof(wifi_config.sta.ssid));
+-    strlcpy((char *)wifi_config.sta.password, g_nvs_config.wifi_password,
+-            sizeof(wifi_config.sta.password));
+-
+-    /* If password is empty, use open auth */
+-    if (strlen((char *)wifi_config.sta.password) == 0) {
+-        wifi_config.sta.threshold.authmode = WIFI_AUTH_OPEN;
++    int64_t deadline = esp_timer_get_time() + 15LL * 1000 * 1000;
++    while (!esphub_sta_has_ip() && esp_timer_get_time() < deadline) {
++        vTaskDelay(pdMS_TO_TICKS(200));
+     }
+-
+-    ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
+-    ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &wifi_config));
+-
+-#if defined(CONFIG_IDF_TARGET_ESP32C6) && defined(CONFIG_C6_SOFTAP_HE_ENABLE)
+-    /* ADR-110 B1/B2 cheap-unblock: bring up a soft-AP that advertises HE +
+-     * TWT Responder=1 so a second C6 board can negotiate iTWT against
+-     * this node. c6_softap_he_start() switches the mode to AP+STA. */
+-    uint8_t softap_chan = 0;
+-    if (c6_softap_he_start(&softap_chan) == ESP_OK) {
+-        ESP_LOGI(TAG, "C6 soft-AP HE armed on channel %u (ADR-110 B1/B2)", softap_chan);
+-    }
+-#endif
+-
+-    const esp_timer_create_args_t reconnect_args = {
+-        .callback = &wifi_reconnect_cb,
+-        .name     = "wifi_reconnect",
+-    };
+-    esp_err_t rc_ret = esp_timer_create(&reconnect_args, &s_reconnect_timer);
+-    if (rc_ret != ESP_OK) {
+-        ESP_LOGW(TAG, "reconnect timer create failed: %s (falling back to "
+-                      "immediate retry)", esp_err_to_name(rc_ret));
+-        s_reconnect_timer = NULL;
++    if (!esphub_sta_has_ip() && g_nvs_config.wifi_ssid[0] != '\0' &&
++        strcmp(g_nvs_config.wifi_ssid, "wifi-densepose") != 0) {
++        if (eh_wifi_join(g_nvs_config.wifi_ssid, g_nvs_config.wifi_password, false)) {
++            int64_t join_deadline = esp_timer_get_time() + 15LL * 1000 * 1000;
++            while (!esphub_sta_has_ip() && esp_timer_get_time() < join_deadline) {
++                if (strcmp(eh_wifi_join_state(), "joining") != 0) {
++                    break;
++                }
++                vTaskDelay(pdMS_TO_TICKS(200));
++            }
++        }
+     }
+-
+-    ESP_ERROR_CHECK(esp_wifi_start());
+-
+-    ESP_LOGI(TAG, "WiFi STA initialized, connecting to SSID: %s", g_nvs_config.wifi_ssid);
+-
+-    /* Wait for connection */
+-    EventBits_t bits = xEventGroupWaitBits(s_wifi_event_group,
+-        WIFI_CONNECTED_BIT | WIFI_FAIL_BIT,
+-        pdFALSE, pdFALSE, portMAX_DELAY);
+-
+-    if (bits & WIFI_CONNECTED_BIT) {
+-        ESP_LOGI(TAG, "Connected to WiFi");
+-    } else if (bits & WIFI_FAIL_BIT) {
+-        ESP_LOGW(TAG, "Not connected after %d attempts -- continuing boot; "
+-                      "reconnection keeps retrying in the background",
+-                 WIFI_BOOT_WAIT_ATTEMPTS);
++    if (esphub_sta_has_ip()) {
++        ESP_LOGI(TAG, "Connected to WiFi via EspHub");
++        ota_health_note_got_ip();
++        config_trial_notify_connected();
++    } else {
++        ESP_LOGW(TAG, "WiFi not yet connected -- continuing boot; EspHub manages reconnection");
+     }
+ }
+ 
+@@ -348,13 +317,7 @@ static void led_gamma_40hz_cb(void *arg)
+ 
+ void app_main(void)
+ {
+-    /* Initialize NVS */
+-    esp_err_t ret = nvs_flash_init();
+-    if (ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+-        ESP_ERROR_CHECK(nvs_flash_erase());
+-        ret = nvs_flash_init();
+-    }
+-    ESP_ERROR_CHECK(ret);
++    /* EspHub already initialized NVS before app startup. */
+ 
+     /* Load runtime config (NVS overrides Kconfig defaults) */
+     /* Before loading config: if the last change is still on trial this arms
+diff --git a/firmware/esp32-csi-node/main/ota_update.c b/firmware/esp32-csi-node/main/ota_update.c
+index 72a548e..674049f 100644
+--- a/firmware/esp32-csi-node/main/ota_update.c
++++ b/firmware/esp32-csi-node/main/ota_update.c
+@@ -146,6 +146,12 @@ void ota_update_log_httpd_stack(const char *what)
+  */
+ static esp_err_t ota_upload_receive(httpd_req_t *req)
+ {
++    /* Firmware updates are managed by EspHub so upstream OTA does not overwrite launcher_a. */
++    ESP_LOGW(TAG, "Rejecting upstream HTTP OTA; firmware updates are managed by EspHub");
++    httpd_resp_send_err(req, HTTPD_403_FORBIDDEN,
++                        "Firmware updates are managed by EspHub");
++    return ESP_FAIL;
++
+     /* ADR-050: Authenticate before accepting firmware upload. */
+     if (!ota_check_auth(req)) {
+         ESP_LOGW(TAG, "OTA upload rejected: authentication failed");

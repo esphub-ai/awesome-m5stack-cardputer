@@ -1,0 +1,15 @@
+{
+  "id": "27446f32-982e-467b-92e6-83ee89507e3d",
+  "name": "Xiaozhi Adv Car",
+  "description": "XiaoZhi AI assistant for M5Stack Cardputer-Adv extended with multi-page in-car dashboard, EMQX MQTT car control, MP3/AAC streaming radio, and Mitsubishi AC infrared remote.",
+  "boards": [
+    "m5stack/cardputer-adv"
+  ],
+  "upstream": "https://github.com/hengmyj/xiaozhi-adv-car/tree/16a40f4a370d6af3925ec94e1cd795263b8e39da",
+  "tags": [
+    "ai",
+    "voice",
+    "xiaozhi"
+  ],
+  "author_id": "hengmyj"
+}

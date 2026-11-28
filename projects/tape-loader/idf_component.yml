@@ -1,0 +1,3 @@
+dependencies:
+  tape_loader:
+    path: "${EH_PROJECT_DIR}/tape_loader"

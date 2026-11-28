@@ -1,0 +1,3 @@
+dependencies:
+  xiaozhi_cardputer:
+    path: "${EH_PROJECT_DIR}/xiaozhi_cardputer"
