@@ -1,6 +1,7 @@
 dependencies:
   78/esp-wifi-connect: ~2.6.1
   78/esp-opus-encoder: ~2.4.1
+  78/esp-opus: ^1.0.5
   78/esp-ml307: ~3.3.6
   78/xiaozhi-fonts: ~1.5.4
   espressif/esp_codec_dev: ~1.4.0
