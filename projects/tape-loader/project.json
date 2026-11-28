@@ -6,6 +6,11 @@
     "m5stack/cardputer",
     "m5stack/cardputer-adv"
   ],
+  "images": [
+    { "file": "images/cover.png", "is_cover": true },
+    { "file": "images/screen2.png" },
+    { "file": "images/screen3.png" }
+  ],
   "upstream": "https://github.com/slowlane112/Cardputer_8_Bit_Tape_Loader/tree/40bdeda4c30b8d7b74e28b87ab0cea68277718d6",
   "tags": [
     "retro",
