@@ -6,5 +6,9 @@
     "m5stack/cardputer",
     "m5stack/cardputer-adv"
   ],
-  "upstream": "https://github.com/m5stack/M5Cardputer/blob/bf64d3178ab43928fa02365fbe3937cec99716ad/examples/Basic/display/display.ino"
+  "upstream": "https://github.com/m5stack/M5Cardputer/blob/bf64d3178ab43928fa02365fbe3937cec99716ad/examples/Basic/display/display.ino",
+  "tags": [
+    "example"
+  ],
+  "author_id": "m5stack"
 }

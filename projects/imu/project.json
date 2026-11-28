@@ -5,5 +5,9 @@
   "boards": [
     "m5stack/cardputer-adv"
   ],
-  "upstream": "https://github.com/m5stack/M5Cardputer-UserDemo/blob/9d7190317d49ff87fa98db345b049ed77c5a1780/main/apps/app_imu/app_imu.cpp"
+  "upstream": "https://github.com/m5stack/M5Cardputer-UserDemo/blob/9d7190317d49ff87fa98db345b049ed77c5a1780/main/apps/app_imu/app_imu.cpp",
+  "tags": [
+    "example"
+  ],
+  "author_id": "m5stack"
 }
