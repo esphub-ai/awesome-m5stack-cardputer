@@ -5,6 +5,11 @@
   "boards": [
     "m5stack/cardputer-adv"
   ],
+  "images": [
+    { "file": "images/cover.png", "is_cover": true },
+    { "file": "images/screen2.png" },
+    { "file": "images/screen3.png" }
+  ],
   "upstream": "https://github.com/m5stack/M5Cardputer-UserDemo/tree/9d7190317d49ff87fa98db345b049ed77c5a1780",
   "tags": [
     "factory"

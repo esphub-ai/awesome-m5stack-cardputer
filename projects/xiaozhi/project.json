@@ -5,6 +5,11 @@
   "boards": [
     "m5stack/cardputer-adv"
   ],
+  "images": [
+    { "file": "images/cover.png", "is_cover": true },
+    { "file": "images/screen2.png" },
+    { "file": "images/screen3.png" }
+  ],
   "upstream": "https://github.com/78/xiaozhi-esp32/tree/e8d8a4010788afd60f0c8aa3b2e3d0a7bb8f02e5",
   "tags": [
     "ai",

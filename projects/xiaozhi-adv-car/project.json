@@ -5,6 +5,11 @@
   "boards": [
     "m5stack/cardputer-adv"
   ],
+  "images": [
+    { "file": "images/cover.png", "is_cover": true },
+    { "file": "images/screen2.png" },
+    { "file": "images/screen3.png" }
+  ],
   "upstream": "https://github.com/hengmyj/xiaozhi-adv-car/tree/16a40f4a370d6af3925ec94e1cd795263b8e39da",
   "tags": [
     "ai",

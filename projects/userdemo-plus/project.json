@@ -5,6 +5,11 @@
   "boards": [
     "m5stack/cardputer-adv"
   ],
+  "images": [
+    { "file": "images/cover.png", "is_cover": true },
+    { "file": "images/screen2.png" },
+    { "file": "images/screen3.png" }
+  ],
   "upstream": "https://github.com/WuSiYu/M5Cardputer-UserDemo-Plus/tree/2bfbc389feca8d10e94664eae87ee98e59c39c62",
   "tags": [
     "launcher",
