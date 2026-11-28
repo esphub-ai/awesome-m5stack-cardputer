@@ -1,0 +1,9 @@
+{
+  "id": "33124770-1504-4d05-8dca-3e2981c8d491",
+  "name": "Cardputer-Adv Buttons",
+  "description": "Show a button test immediately. Press or hold the G0 button to change the on-screen state and count presses.",
+  "boards": [
+    "m5stack/cardputer-adv"
+  ],
+  "upstream": "https://github.com/m5stack/M5Cardputer/blob/bf64d3178ab43928fa02365fbe3937cec99716ad/examples/Basic/button/button.ino"
+}

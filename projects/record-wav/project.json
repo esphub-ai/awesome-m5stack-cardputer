@@ -1,0 +1,9 @@
+{
+  "id": "cf5d581b-ee6b-4b78-ba97-fd2b3010ab7d",
+  "name": "Cardputer-Adv Record WAV",
+  "description": "Press BtnA to record a 16 kHz mono WAV file to a FAT-formatted microSD card. Each recording gets a new filename.",
+  "boards": [
+    "m5stack/cardputer-adv"
+  ],
+  "upstream": "https://github.com/m5stack/M5Cardputer/blob/bf64d3178ab43928fa02365fbe3937cec99716ad/examples/Basic/mic_wav_record/mic_wav_record.ino"
+}

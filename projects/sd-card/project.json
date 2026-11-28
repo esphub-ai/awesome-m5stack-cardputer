@@ -1,0 +1,9 @@
+{
+  "id": "a1735245-0424-4fc9-b682-e5249674a16a",
+  "name": "Cardputer-Adv SD Card",
+  "description": "Write a greeting to a new text file and read it back on the display using a FAT-formatted microSD card.",
+  "boards": [
+    "m5stack/cardputer-adv"
+  ],
+  "upstream": "https://github.com/m5stack/M5Cardputer/blob/bf64d3178ab43928fa02365fbe3937cec99716ad/examples/Basic/sdcard/sdcard.ino"
+}

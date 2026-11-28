@@ -1,0 +1,9 @@
+{
+  "id": "81602559-55fb-438b-9e39-c941c2a4f39a",
+  "name": "Cardputer-Adv Keyboard Text",
+  "description": "Type on the built-in keyboard, use Backspace to edit and Enter to submit a line on screen.",
+  "boards": [
+    "m5stack/cardputer-adv"
+  ],
+  "upstream": "https://github.com/m5stack/M5Cardputer/blob/bf64d3178ab43928fa02365fbe3937cec99716ad/examples/Basic/keyboard/inputText/inputText.ino"
+}

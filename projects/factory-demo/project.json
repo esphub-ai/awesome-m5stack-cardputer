@@ -1,0 +1,9 @@
+{
+  "id": "2ee57a62-f7c0-4a27-88ef-1b516c2c3a4e",
+  "name": "Cardputer-Adv Factory Demo",
+  "description": "Open the original M5Stack multi-app launcher. Use the arrow keys and Enter to open an app and G0 to return to the menu.",
+  "boards": [
+    "m5stack/cardputer-adv"
+  ],
+  "upstream": "https://github.com/m5stack/M5Cardputer-UserDemo/tree/9d7190317d49ff87fa98db345b049ed77c5a1780"
+}

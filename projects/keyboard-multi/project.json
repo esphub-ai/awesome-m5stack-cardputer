@@ -1,0 +1,9 @@
+{
+  "id": "17516bb1-a3b7-4078-95a1-5752977bfa02",
+  "name": "Cardputer-Adv Keyboard Multi",
+  "description": "Hold multiple keys on the Cardputer-Adv keyboard to see the current key combination on the display.",
+  "boards": [
+    "m5stack/cardputer-adv"
+  ],
+  "upstream": "https://github.com/m5stack/M5Cardputer/blob/bf64d3178ab43928fa02365fbe3937cec99716ad/examples/Basic/keyboard/multiPress/multiPress.ino"
+}

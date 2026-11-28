@@ -1,0 +1,9 @@
+{
+  "id": "bd678ceb-6a97-4820-923e-07291b1950dc",
+  "name": "Cardputer-Adv IMU",
+  "description": "Tilt the board to see live BMI270 acceleration (g) and angular velocity (degrees/s) on all three axes.",
+  "boards": [
+    "m5stack/cardputer-adv"
+  ],
+  "upstream": "https://github.com/m5stack/M5Cardputer-UserDemo/blob/9d7190317d49ff87fa98db345b049ed77c5a1780/main/apps/app_imu/app_imu.cpp"
+}

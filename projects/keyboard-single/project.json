@@ -1,0 +1,9 @@
+{
+  "id": "e2811e3b-1c17-43ce-935d-df58c4061eed",
+  "name": "Cardputer-Adv Keyboard Single",
+  "description": "Press and release the A key on the Cardputer-Adv keyboard to change the message on the display.",
+  "boards": [
+    "m5stack/cardputer-adv"
+  ],
+  "upstream": "https://github.com/m5stack/M5Cardputer/blob/bf64d3178ab43928fa02365fbe3937cec99716ad/examples/Basic/keyboard/singlePress/singlePress.ino"
+}
