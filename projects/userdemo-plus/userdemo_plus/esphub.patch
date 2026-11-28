@@ -112,7 +112,7 @@ index fb1ea03..ddc3527 100644
  
  void Hal::wifiScan(std::vector<ScanResult_t>& scanResult)
  {
-@@ -450,196 +446,72 @@ static void wifi_event_handler(void* arg, esp_event_base_t event_base, int32_t e
+@@ -450,196 +446,78 @@ static void wifi_event_handler(void* arg, esp_event_base_t event_base, int32_t e
  
  void Hal::wifiInit()
  {
@@ -332,6 +332,12 @@ index fb1ea03..ddc3527 100644
 -    _is_wifi_scan_in_progress = false;
 -    _is_wifi_scan_done = true;
 +    esp_netif_sntp_deinit();
++}
++
++void Hal::on_wifi_scan_done()
++{
++    _is_wifi_scan_in_progress = false;
++    _is_wifi_scan_done = true;
  }
  
  /* -------------------------------------------------------------------------- */
