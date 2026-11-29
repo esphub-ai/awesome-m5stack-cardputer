@@ -26,49 +26,70 @@ index d583d53..16e8930 100644
 +        reported = eh_message_send(message, nullptr);
 +    }
  }
-
+ 
  void Launcher::handle_app_open(int index, int appId)
 diff --git a/main/apps/app_set_wifi/app_set_wifi.cpp b/main/apps/app_set_wifi/app_set_wifi.cpp
-index dc6c462..c831ead 100644
+index dc6c462..017886a 100644
 --- a/main/apps/app_set_wifi/app_set_wifi.cpp
 +++ b/main/apps/app_set_wifi/app_set_wifi.cpp
-@@ -4,6 +4,8 @@
+@@ -4,6 +4,9 @@
   * SPDX-License-Identifier: MIT
   */
  #include "app_set_wifi.h"
 +#include "eh_agent.h"
++#include <cstring>
 +#include <esp_wifi.h>
  #include "assets/set_wifi_big.h"
  #include "assets/set_wifi_small.h"
  #include <apps/utils/audio/audio.h>
-@@ -31,12 +33,14 @@ void AppSetWiFi::onOpen()
-
+@@ -14,6 +17,18 @@
+ 
+ using namespace mooncake;
+ 
++namespace {
++bool is_connected_to_ssid(const std::string& target)
++{
++    wifi_ap_record_t ap{};
++    if (esp_wifi_sta_get_ap_info(&ap) != ESP_OK) {
++        return false;
++    }
++    const size_t len = strnlen(reinterpret_cast<const char*>(ap.ssid), sizeof(ap.ssid));
++    return len == target.size() && memcmp(ap.ssid, target.data(), len) == 0;
++}
++}  // namespace
++
+ AppSetWiFi::AppSetWiFi()
+ {
+     setAppInfo().name     = "SetWiFi";
+@@ -31,12 +46,15 @@ void AppSetWiFi::onOpen()
+ 
      // Reset status
      _wifi_ssid.clear();
 -    _wifi_password.clear();
      _input_buffer.clear();
      _current_state     = STATE_INIT;
      _connection_result = false;
-
++    _time_count        = 0;
+ 
 -    load_saved_wifi_settings();
 +    wifi_ap_record_t ap{};
 +    if (esp_wifi_sta_get_ap_info(&ap) == ESP_OK) {
 +        _wifi_ssid.assign(reinterpret_cast<const char*>(ap.ssid), strnlen(reinterpret_cast<const char*>(ap.ssid), 32));
 +    }
-
+ 
      // Setup keyboard event handler
      _key_event_slot_id = GetHAL().keyboard.onKeyEvent.connect(
-@@ -99,7 +103,7 @@ void AppSetWiFi::render_current_input_line()
+@@ -99,7 +117,7 @@ void AppSetWiFi::render_current_input_line()
      GetHAL().canvas.setCursor(0, cursor_y);
      GetHAL().canvas.setTextColor(TFT_WHITE, THEME_COLOR_BG);
      GetHAL().canvas.print(">>> ");
 -    GetHAL().canvas.print(_input_buffer.c_str());
 +    GetHAL().canvas.print((_current_state == STATE_WAIT_PASSWORD ? std::string(_input_buffer.size(), '*') : _input_buffer).c_str());
-
+ 
      // Draw blinking cursor
      if (_cursor_state) {
-@@ -176,25 +180,15 @@ void AppSetWiFi::handle_enter_key()
-
+@@ -176,25 +194,34 @@ void AppSetWiFi::handle_enter_key()
+ 
      // Get password
      else if (_current_state == STATE_WAIT_PASSWORD) {
 -        if (_input_buffer.empty()) {
@@ -76,68 +97,92 @@ index dc6c462..c831ead 100644
 -        }
 -
 -        // Clear the current input line and redraw without cursor
--        int cursor_y = GetHAL().canvas.getCursorY();
--        GetHAL().canvas.fillRect(0, cursor_y, GetHAL().canvas.width(), 15, THEME_COLOR_BG);
--        GetHAL().canvas.setCursor(0, cursor_y);
--        GetHAL().canvas.setTextColor(TFT_WHITE, THEME_COLOR_BG);
--        GetHAL().canvas.print(">>> ");
+         int cursor_y = GetHAL().canvas.getCursorY();
+         GetHAL().canvas.fillRect(0, cursor_y, GetHAL().canvas.width(), 15, THEME_COLOR_BG);
+         GetHAL().canvas.setCursor(0, cursor_y);
+         GetHAL().canvas.setTextColor(TFT_WHITE, THEME_COLOR_BG);
+         GetHAL().canvas.print(">>> ");
 -        GetHAL().canvas.print(_input_buffer.c_str());
 -        GetHAL().canvas.println();  // Move to next line
--
++        GetHAL().canvas.print(std::string(_input_buffer.size(), '*').c_str());
++        GetHAL().canvas.println();
+ 
 -        _wifi_password = _input_buffer;
 -        mclog::tagInfo(getAppInfo().name, "WiFi password set: \"{}\"", _wifi_password);
-+        const bool queued = eh_wifi_join(_wifi_ssid.c_str(), _input_buffer.c_str(), false);
++        const bool saved = (eh_wifi_add(_wifi_ssid.c_str(), _input_buffer.c_str(), false) == ESP_OK);
++        if (!_input_buffer.empty()) {
++            memset(&_input_buffer[0], 0, _input_buffer.size());
++        }
          _input_buffer.clear();
 -        _current_state = STATE_CONNECTING;
 -        GetHAL().pushCanvas();  // Ensure screen is updated before showing connection status
 -        show_connection_status();
-+        _current_state = queued ? STATE_CONNECTING : STATE_FAILED;
-+        if (queued) {
-+            show_connection_status();
-+        } else {
++        if (!saved) {
++            _time_count        = 0;
 +            _connection_result = false;
++            _current_state     = STATE_FAILED;
 +            show_connection_result();
++        } else if (GetHAL().isWifiConnected()) {
++            _connection_result = true;
++            _current_state     = STATE_SUCCESS;
++            show_connection_result();
++        } else {
++            _time_count        = GetHAL().millis() | 1U;
++            _connection_result = false;
++            _current_state     = STATE_CONNECTING;
++            show_connection_status();
 +        }
      }
-
+ 
      // Retry connection
-@@ -203,7 +197,6 @@ void AppSetWiFi::handle_enter_key()
+@@ -203,8 +230,8 @@ void AppSetWiFi::handle_enter_key()
          GetHAL().canvas.fillScreen(THEME_COLOR_BG);
          GetHAL().canvas.setCursor(0, 0);
          _wifi_ssid.clear();
 -        _wifi_password.clear();
          _input_buffer.clear();
++        _time_count = 0;
          show_ssid_prompt();
      }
-@@ -237,7 +230,9 @@ void AppSetWiFi::update_cursor()
+ }
+@@ -237,9 +264,15 @@ void AppSetWiFi::update_cursor()
  void AppSetWiFi::process_state_machine()
  {
      if (_current_state == STATE_CONNECTING) {
 -        connect_to_wifi();
-+        const char* state = eh_wifi_join_state();
-+        if (strcmp(state, "joining") == 0) return;
-+        _connection_result = strcmp(state, "saved") == 0;
-         _current_state = _connection_result ? STATE_SUCCESS : STATE_FAILED;
-         show_connection_result();
+-        _current_state = _connection_result ? STATE_SUCCESS : STATE_FAILED;
+-        show_connection_result();
++        if (is_connected_to_ssid(_wifi_ssid)) {
++            _connection_result = true;
++            _current_state     = STATE_SUCCESS;
++            show_connection_result();
++        } else if (GetHAL().millis() - _time_count >= 15000) {
++            _connection_result = false;
++            _current_state     = STATE_FAILED;
++            show_connection_result();
++        }
      }
-@@ -265,39 +260,23 @@ void AppSetWiFi::show_password_prompt()
+ }
+ 
+@@ -265,46 +298,36 @@ void AppSetWiFi::show_password_prompt()
      GetHAL().canvas.print(">>> ");
      GetHAL().pushCanvas();
-
+ 
 -    // Auto-fill saved password if available
 -    auto_fill_saved_password();
  }
-
+ 
  void AppSetWiFi::show_connection_status()
  {
      GetHAL().canvas.setTextColor(TFT_ORANGE, THEME_COLOR_BG);
 -    GetHAL().canvas.printf("WiFi config:\n- %s\n- %s\n", _wifi_ssid.c_str(), _wifi_password.c_str());
+-    GetHAL().canvas.println("Connecting...");
 +    GetHAL().canvas.printf("WiFi: %s\n", _wifi_ssid.c_str());
-     GetHAL().canvas.println("Connecting...");
++    GetHAL().canvas.println("Saved. Connecting...");
      GetHAL().canvas.setTextColor(TFT_WHITE, THEME_COLOR_BG);
      GetHAL().pushCanvas();
  }
-
+ 
 -void AppSetWiFi::connect_to_wifi()
 -{
 -    mclog::tagInfo(getAppInfo().name, "attempting WiFi connection to \"{}\"", _wifi_ssid);
@@ -152,19 +197,38 @@ index dc6c462..c831ead 100644
  void AppSetWiFi::show_connection_result()
  {
      if (_connection_result) {
-         GetHAL().canvas.setTextColor(TFT_GREEN, THEME_COLOR_BG);
-         GetHAL().canvas.println("Connected successfully!");
-
+-        GetHAL().canvas.setTextColor(TFT_GREEN, THEME_COLOR_BG);
+-        GetHAL().canvas.println("Connected successfully!");
+-
 -        // Save WiFi settings on successful connection
 -        save_wifi_settings();
 -
-         GetHAL().canvas.setTextColor(TFT_CYAN, THEME_COLOR_BG);
-         GetHAL().canvas.println("WiFi settings saved");
+-        GetHAL().canvas.setTextColor(TFT_CYAN, THEME_COLOR_BG);
+-        GetHAL().canvas.println("WiFi settings saved");
++        if (is_connected_to_ssid(_wifi_ssid)) {
++            GetHAL().canvas.setTextColor(TFT_GREEN, THEME_COLOR_BG);
++            GetHAL().canvas.println("Connected successfully!");
++            GetHAL().canvas.setTextColor(TFT_CYAN, THEME_COLOR_BG);
++            GetHAL().canvas.println("WiFi settings saved");
++        } else {
++            GetHAL().canvas.setTextColor(TFT_CYAN, THEME_COLOR_BG);
++            GetHAL().canvas.println("WiFi settings saved");
++            GetHAL().canvas.setTextColor(TFT_ORANGE, THEME_COLOR_BG);
++            GetHAL().canvas.println("Takes effect on reconnect");
++        }
          GetHAL().canvas.setTextColor(TFT_WHITE, THEME_COLOR_BG);
-@@ -313,29 +292,6 @@ void AppSetWiFi::show_connection_result()
+         GetHAL().canvas.println("Press Home to exit");
+     } else {
+         GetHAL().canvas.setTextColor(TFT_RED, THEME_COLOR_BG);
+-        GetHAL().canvas.println("Connection failed!");
++        GetHAL().canvas.println(_time_count ? "Saved, not connected yet" : "Failed to save WiFi!");
+         GetHAL().canvas.setTextColor(TFT_WHITE, THEME_COLOR_BG);
+         GetHAL().canvas.println("Press Enter to retry");
+         GetHAL().canvas.println("Press Home to exit");
+@@ -313,29 +336,6 @@ void AppSetWiFi::show_connection_result()
      GetHAL().pushCanvas();
  }
-
+ 
 -void AppSetWiFi::load_saved_wifi_settings()
 -{
 -    // Load saved SSID and password from settings
@@ -191,7 +255,7 @@ index dc6c462..c831ead 100644
  void AppSetWiFi::auto_fill_saved_ssid()
  {
      // Auto-fill the input buffer with saved SSID if available
-@@ -345,13 +301,3 @@ void AppSetWiFi::auto_fill_saved_ssid()
+@@ -345,13 +345,3 @@ void AppSetWiFi::auto_fill_saved_ssid()
          mclog::tagInfo(getAppInfo().name, "auto-filled SSID: \"{}\"", _wifi_ssid);
      }
  }
@@ -216,7 +280,7 @@ index 562797c..277829f 100644
 -    std::string _wifi_password;
      int _key_event_slot_id  = -1;
      bool _connection_result = false;
-
+ 
 @@ -56,10 +55,6 @@ private:
      void show_ssid_prompt();
      void show_password_prompt();
@@ -235,35 +299,35 @@ index 5e468db..847a711 100644
 @@ -30,7 +30,6 @@ void AppWifiScan::onOpen()
  {
      mclog::tagInfo(getAppInfo().name, "on open");
-
+ 
 -    GetHAL().wifiInit();
      render_page_scanning();
  }
-
+ 
 diff --git a/main/hal/hal.cpp b/main/hal/hal.cpp
 index 9a42654..32eabad 100644
 --- a/main/hal/hal.cpp
 +++ b/main/hal/hal.cpp
 @@ -28,6 +28,7 @@ void Hal::init()
      mclog::tagInfo(_tag, "init");
-
+ 
      M5.begin();
 +    M5.Display.setRotation(0);
      M5.Display.setBrightness(0);
      M5.Speaker.begin();  // Codec takes some time to initialize
-
+ 
 @@ -36,6 +37,7 @@ void Hal::init()
      keyboard_init();
      setting_init();
      spi_init();
 +    start_sntp();
  }
-
+ 
  void Hal::update()
 @@ -111,14 +113,6 @@ void Hal::setting_init()
  {
      mclog::tagInfo(_tag, "setting init");
-
+ 
 -    esp_err_t ret = nvs_flash_init();
 -    if (ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND) {
 -        mclog::tagWarn(_tag, "erasing NVS flash to fix corruption");
@@ -274,20 +338,20 @@ index 9a42654..32eabad 100644
 -
      _settings = new Settings("cardputer", true);
  }
-
+ 
 @@ -153,7 +147,7 @@ void Hal::keyboard_init()
  #include <vector>
  #include <time.h>
  #include <sys/time.h>
 -#include <esp_sntp.h>
 +#include <esp_netif_sntp.h>
-
+ 
  #define DEFAULT_SCAN_LIST_SIZE 6
  static wifi_ap_record_t _ap_info[DEFAULT_SCAN_LIST_SIZE];
 @@ -210,170 +204,17 @@ void Hal::wifiScan(std::vector<ScanResult_t>& scanResult)
      mclog::tagInfo(_tag, "wifi scan completed, found {} APs", scanResult.size());
  }
-
+ 
 -static EventGroupHandle_t s_wifi_event_group = NULL;
 -static const int WIFI_CONNECTED_BIT          = BIT0;
 -static const int WIFI_DISCONNECTED_BIT       = BIT1;
@@ -434,7 +498,7 @@ index 9a42654..32eabad 100644
 +    wifi_ap_record_t ap{};
 +    return esp_wifi_sta_get_ap_info(&ap) == ESP_OK;
  }
-
+ 
  void Hal::start_sntp()
  {
 -    mclog::tagInfo(_tag, "start sntp");
@@ -459,12 +523,12 @@ index 9a42654..32eabad 100644
 +    config.sync_cb = time_sync_notification_cb;
 +    ESP_ERROR_CHECK(esp_netif_sntp_init(&config));
  }
-
+ 
  void Hal::time_sync_notification_cb(struct timeval* tv)
 @@ -382,18 +223,6 @@ void Hal::time_sync_notification_cb(struct timeval* tv)
      ESP_LOGI("sntp", "Notification of a time synchronization event");
  }
-
+ 
 -void Hal::stop_sntp()
 -{
 -    mclog::tagInfo(_tag, "stop sntp");
@@ -483,7 +547,7 @@ index 9a42654..32eabad 100644
 @@ -428,15 +257,6 @@ void Hal::espNowInit()
  {
      mclog::tagInfo(_tag, "esp now init");
-
+ 
 -    if (!_is_wifi_inited) {
 -        wifiInit();
 -    }
@@ -501,7 +565,7 @@ index 4db5405..fa71a66 100644
 --- a/main/hal/hal.h
 +++ b/main/hal/hal.h
 @@ -69,15 +69,8 @@ public:
-
+ 
      /* ---------------------------------- WiFi ---------------------------------- */
      using ScanResult_t = std::pair<int, std::string>;
 -    void wifiInit();
@@ -514,7 +578,7 @@ index 4db5405..fa71a66 100644
 -    }
 -    void wifiDisconnect();
 +    bool isWifiConnected() const;
-
+ 
      /* ---------------------------------- Time ---------------------------------- */
      bool isTimeSynced() const
 @@ -136,8 +129,6 @@ public:
@@ -549,6 +613,6 @@ index 7fb506a..180ff3f 100644
 -    }
 -    ESP_ERROR_CHECK(ret);
 +    // EspHub initialized the shared NVS partition before launching the UI.
-
+ 
      ESP_LOGI(TAG, "setting hid gap, mode:%d", HID_DEV_MODE);
      ret = esp_hid_gap_init(HID_DEV_MODE);

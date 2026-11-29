@@ -1,5 +1,5 @@
 diff --git a/firmware/esp32-csi-node/main/main.c b/firmware/esp32-csi-node/main/main.c
-index 328c3aa..a912f4f 100644
+index 328c3aa..6446300 100644
 --- a/firmware/esp32-csi-node/main/main.c
 +++ b/firmware/esp32-csi-node/main/main.c
 @@ -14,9 +14,11 @@
@@ -14,7 +14,7 @@ index 328c3aa..a912f4f 100644
  #include "sdkconfig.h"
  #include "led_strip.h"
  
-@@ -192,83 +194,50 @@ static void uplink_watchdog_tick(void)
+@@ -192,83 +194,47 @@ static void uplink_watchdog_tick(void)
  }
  #endif /* CONFIG_UPLINK_WATCHDOG */
  
@@ -68,10 +68,7 @@ index 328c3aa..a912f4f 100644
 -    /* If password is empty, use open auth */
 -    if (strlen((char *)wifi_config.sta.password) == 0) {
 -        wifi_config.sta.threshold.authmode = WIFI_AUTH_OPEN;
-+    int64_t deadline = esp_timer_get_time() + 15LL * 1000 * 1000;
-+    while (!esphub_sta_has_ip() && esp_timer_get_time() < deadline) {
-+        vTaskDelay(pdMS_TO_TICKS(200));
-     }
+-    }
 -
 -    ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
 -    ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &wifi_config));
@@ -83,7 +80,10 @@ index 328c3aa..a912f4f 100644
 -    uint8_t softap_chan = 0;
 -    if (c6_softap_he_start(&softap_chan) == ESP_OK) {
 -        ESP_LOGI(TAG, "C6 soft-AP HE armed on channel %u (ADR-110 B1/B2)", softap_chan);
--    }
++    int64_t deadline = esp_timer_get_time() + 15LL * 1000 * 1000;
++    while (!esphub_sta_has_ip() && esp_timer_get_time() < deadline) {
++        vTaskDelay(pdMS_TO_TICKS(200));
+     }
 -#endif
 -
 -    const esp_timer_create_args_t reconnect_args = {
@@ -97,12 +97,9 @@ index 328c3aa..a912f4f 100644
 -        s_reconnect_timer = NULL;
 +    if (!esphub_sta_has_ip() && g_nvs_config.wifi_ssid[0] != '\0' &&
 +        strcmp(g_nvs_config.wifi_ssid, "wifi-densepose") != 0) {
-+        if (eh_wifi_join(g_nvs_config.wifi_ssid, g_nvs_config.wifi_password, false)) {
++        if (eh_wifi_add(g_nvs_config.wifi_ssid, g_nvs_config.wifi_password, false) == ESP_OK) {
 +            int64_t join_deadline = esp_timer_get_time() + 15LL * 1000 * 1000;
 +            while (!esphub_sta_has_ip() && esp_timer_get_time() < join_deadline) {
-+                if (strcmp(eh_wifi_join_state(), "joining") != 0) {
-+                    break;
-+                }
 +                vTaskDelay(pdMS_TO_TICKS(200));
 +            }
 +        }
@@ -132,7 +129,7 @@ index 328c3aa..a912f4f 100644
      }
  }
  
-@@ -348,13 +317,7 @@ static void led_gamma_40hz_cb(void *arg)
+@@ -348,13 +314,7 @@ static void led_gamma_40hz_cb(void *arg)
  
  void app_main(void)
  {
