@@ -1,17 +1,18 @@
 diff --git a/main/apps/app_set_wifi/app_set_wifi.cpp b/main/apps/app_set_wifi/app_set_wifi.cpp
-index 59ae6a6..fca4119 100644
+index 59ae6a6..89050b3 100644
 --- a/main/apps/app_set_wifi/app_set_wifi.cpp
 +++ b/main/apps/app_set_wifi/app_set_wifi.cpp
-@@ -4,6 +4,8 @@
+@@ -4,6 +4,9 @@
   * SPDX-License-Identifier: MIT
   */
  #include "app_set_wifi.h"
 +#include "eh_agent.h"
++#include <cstring>
 +#include <esp_wifi.h>
  #include "assets/set_wifi_big.h"
  #include "assets/set_wifi_small.h"
  #include <apps/utils/audio/audio.h>
-@@ -28,15 +30,7 @@ AppSetWiFi::~AppSetWiFi()
+@@ -28,15 +31,7 @@ AppSetWiFi::~AppSetWiFi()
  void AppSetWiFi::onCreate()
  {
      mclog::tagInfo(getAppInfo().name, "on create");
@@ -28,7 +29,7 @@ index 59ae6a6..fca4119 100644
  }
  
  void AppSetWiFi::onOpen()
-@@ -50,7 +44,10 @@ void AppSetWiFi::onOpen()
+@@ -50,7 +45,10 @@ void AppSetWiFi::onOpen()
      _current_state     = STATE_INIT;
      _connection_result = false;
  
@@ -40,16 +41,18 @@ index 59ae6a6..fca4119 100644
  
      // Setup keyboard event handler
      _key_event_slot_id = GetHAL().keyboard.onKeyEvent.connect(
-@@ -286,7 +283,7 @@ void AppSetWiFi::show_password_prompt()
+@@ -286,8 +284,8 @@ void AppSetWiFi::show_password_prompt()
  void AppSetWiFi::show_connection_status()
  {
      GetHAL().canvas.setTextColor(TFT_ORANGE, THEME_COLOR_BG);
 -    GetHAL().canvas.printf("WiFi config:\n- %s\n- %s\n", _wifi_ssid.c_str(), _wifi_password.c_str());
+-    GetHAL().canvas.println("Connecting...");
 +    GetHAL().canvas.printf("WiFi: %s\n", _wifi_ssid.c_str());
-     GetHAL().canvas.println("Connecting...");
++    GetHAL().canvas.println("Saved. Connecting...");
      GetHAL().canvas.setTextColor(TFT_WHITE, THEME_COLOR_BG);
      GetHAL().pushCanvas();
-@@ -296,8 +293,7 @@ void AppSetWiFi::connect_to_wifi()
+ }
+@@ -296,8 +294,7 @@ void AppSetWiFi::connect_to_wifi()
  {
      mclog::tagInfo(getAppInfo().name, "attempting WiFi connection to \"{}\"", _wifi_ssid);
  
@@ -59,8 +62,46 @@ index 59ae6a6..fca4119 100644
      _connection_result = GetHAL().wifiConnect(_wifi_ssid, _wifi_password);
  
      mclog::tagInfo(getAppInfo().name, "WiFi connection result: {}", _connection_result ? "success" : "failed");
+@@ -306,19 +303,28 @@ void AppSetWiFi::connect_to_wifi()
+ void AppSetWiFi::show_connection_result()
+ {
+     if (_connection_result) {
+-        GetHAL().canvas.setTextColor(TFT_GREEN, THEME_COLOR_BG);
+-        GetHAL().canvas.println("Connected successfully!");
+-
+-        // Save WiFi settings on successful connection
+-        save_wifi_settings();
+-
+-        GetHAL().canvas.setTextColor(TFT_CYAN, THEME_COLOR_BG);
+-        GetHAL().canvas.println("WiFi settings saved");
++        wifi_ap_record_t ap{};
++        const bool on_target = esp_wifi_sta_get_ap_info(&ap) == ESP_OK &&
++                               strnlen(reinterpret_cast<const char*>(ap.ssid), sizeof(ap.ssid)) == _wifi_ssid.size() &&
++                               memcmp(ap.ssid, _wifi_ssid.data(), _wifi_ssid.size()) == 0;
++        if (on_target) {
++            GetHAL().canvas.setTextColor(TFT_GREEN, THEME_COLOR_BG);
++            GetHAL().canvas.println("Connected successfully!");
++            save_wifi_settings();
++            GetHAL().canvas.setTextColor(TFT_CYAN, THEME_COLOR_BG);
++            GetHAL().canvas.println("WiFi settings saved");
++        } else {
++            save_wifi_settings();
++            GetHAL().canvas.setTextColor(TFT_CYAN, THEME_COLOR_BG);
++            GetHAL().canvas.println("WiFi settings saved");
++            GetHAL().canvas.setTextColor(TFT_ORANGE, THEME_COLOR_BG);
++            GetHAL().canvas.println("Takes effect on reconnect");
++        }
+         GetHAL().canvas.setTextColor(TFT_WHITE, THEME_COLOR_BG);
+         GetHAL().canvas.println("Press Home to exit");
+     } else {
+         GetHAL().canvas.setTextColor(TFT_RED, THEME_COLOR_BG);
+-        GetHAL().canvas.println("Connection failed!");
++        GetHAL().canvas.println("Not connected yet");
+         GetHAL().canvas.setTextColor(TFT_WHITE, THEME_COLOR_BG);
+         GetHAL().canvas.println("Press Enter to retry");
+         GetHAL().canvas.println("Press Home to exit");
 diff --git a/main/hal/hal.cpp b/main/hal/hal.cpp
-index fb1ea03..ddc3527 100644
+index fb1ea03..0b757be 100644
 --- a/main/hal/hal.cpp
 +++ b/main/hal/hal.cpp
 @@ -4,6 +4,7 @@
@@ -112,7 +153,7 @@ index fb1ea03..ddc3527 100644
  
  void Hal::wifiScan(std::vector<ScanResult_t>& scanResult)
  {
-@@ -450,196 +446,78 @@ static void wifi_event_handler(void* arg, esp_event_base_t event_base, int32_t e
+@@ -450,194 +446,86 @@ static void wifi_event_handler(void* arg, esp_event_base_t event_base, int32_t e
  
  void Hal::wifiInit()
  {
@@ -187,7 +228,7 @@ index fb1ea03..ddc3527 100644
 -    ESP_ERROR_CHECK(esp_wifi_connect());
 -    _is_wifi_background_pending = true;
 -    _is_wifi_background_connected  = false;
-+    eh_wifi_join(ssid.c_str(), password.c_str(), false);
++    (void)eh_wifi_add(ssid.c_str(), password.c_str(), false);
  }
  
 -bool Hal::wifiConnectBackgroundCheck() {
@@ -213,7 +254,9 @@ index fb1ea03..ddc3527 100644
 -
 -    if (!_is_wifi_inited) {
 -        wifiInit();
--    }
++    if (eh_wifi_add(ssid.c_str(), password.c_str(), false) != ESP_OK) {
++        return false;
+     }
 -
 -    wifiDisconnect();
 -
@@ -239,23 +282,30 @@ index fb1ea03..ddc3527 100644
 -        mclog::tagInfo(_tag, "connected to SSID: {}", ssid);
 -        _is_wifi_connected = true;
 -        start_sntp();
--        return true;
++    auto connected_to_ssid = [&ssid]() {
++        wifi_ap_record_t ap{};
++        if (esp_wifi_sta_get_ap_info(&ap) != ESP_OK) {
++            return false;
++        }
++        const size_t len = strnlen(reinterpret_cast<const char*>(ap.ssid), sizeof(ap.ssid));
++        return len == ssid.size() && memcmp(ap.ssid, ssid.data(), len) == 0;
++    };
++    if (connected_to_ssid() || isWifiConnected()) {
+         return true;
 -    } else if (bits & WIFI_FAIL_BIT) {
 -        mclog::tagError(_tag, "failed to connect to SSID: {}", ssid);
 -        return false;
 -    } else {
 -        mclog::tagError(_tag, "wifi connect timeout");
-+    if (!eh_wifi_join(ssid.c_str(), password.c_str(), false)) {
-         return false;
+-        return false;
      }
-+    for (int i = 0; i < 100; ++i) {
-+        const char* state = eh_wifi_join_state();
-+        if (strcmp(state, "joining") != 0) {
-+            return strcmp(state, "saved") == 0;
++    for (int i = 0; i < 150; ++i) {
++        if (connected_to_ssid()) {
++            return true;
 +        }
 +        vTaskDelay(pdMS_TO_TICKS(100));
 +    }
-+    return isWifiConnected();
++    return connected_to_ssid();
  }
  
 -void Hal::wifiDisconnect()
@@ -284,14 +334,17 @@ index fb1ea03..ddc3527 100644
 -    xEventGroupClearBits(s_wifi_event_group, WIFI_CONNECTED_BIT | WIFI_FAIL_BIT | WIFI_DISCONNECTED_BIT);
 -
 -    stop_sntp();
--
--    _is_wifi_connected = false;
 +    wifi_ap_record_t ap{};
 +    return esp_wifi_sta_get_ap_info(&ap) == ESP_OK;
++}
+ 
+-    _is_wifi_connected = false;
++void Hal::wifiDisconnect()
++{
++    // EspHub owns the Wi-Fi station lifecycle.
  }
  
--void Hal::start_sntp()
-+void Hal::wifiDisconnect()
+ void Hal::start_sntp()
  {
 -    mclog::tagInfo(_tag, "start sntp");
 -
@@ -307,11 +360,11 @@ index fb1ea03..ddc3527 100644
 -    esp_sntp_setoperatingmode(SNTP_OPMODE_POLL);
 -    esp_sntp_setservername(0, "pool.ntp.org");
 -    esp_sntp_init();
-+    // EspHub owns the Wi-Fi station lifecycle.
++    esp_sntp_config_t config = ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.org");
++    ESP_ERROR_CHECK(esp_netif_sntp_init(&config));
  }
  
--void Hal::stop_sntp()
-+void Hal::start_sntp()
+ void Hal::stop_sntp()
  {
 -    mclog::tagInfo(_tag, "stop sntp");
 -
@@ -321,26 +374,15 @@ index fb1ea03..ddc3527 100644
 -    }
 -
 -    esp_sntp_stop();
-+    esp_sntp_config_t config = ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.org");
-+    ESP_ERROR_CHECK(esp_netif_sntp_init(&config));
++    esp_netif_sntp_deinit();
  }
  
--void Hal::on_wifi_scan_done()
-+void Hal::stop_sntp()
+ void Hal::on_wifi_scan_done()
  {
 -    // mclog::tagInfo(_tag, "wifi scan done event");
--    _is_wifi_scan_in_progress = false;
--    _is_wifi_scan_done = true;
-+    esp_netif_sntp_deinit();
-+}
-+
-+void Hal::on_wifi_scan_done()
-+{
-+    _is_wifi_scan_in_progress = false;
-+    _is_wifi_scan_done = true;
+     _is_wifi_scan_in_progress = false;
+     _is_wifi_scan_done = true;
  }
- 
- /* -------------------------------------------------------------------------- */
 diff --git a/main/hal/hal.h b/main/hal/hal.h
 index 8598ffc..7f03048 100644
 --- a/main/hal/hal.h
