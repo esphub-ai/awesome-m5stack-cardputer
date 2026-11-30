@@ -1,0 +1,22 @@
+idf_component_register(
+    SRCS
+        "sky_rf_deck.cpp"
+        "keyboard.cpp"
+        "cc1101.cpp"
+        "nfc_st25r.cpp"
+        "radar.cpp"
+    INCLUDE_DIRS "."
+    PRIV_REQUIRES
+        eh_agent
+        m5stack__m5unified
+        m5stack__m5gfx
+        driver
+        esp_wifi
+        esp_netif
+        esp_http_client
+        esp_timer
+        esp_hw_support
+        json
+        mbedtls
+        nvs_flash
+)

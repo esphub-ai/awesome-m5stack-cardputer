@@ -1,0 +1,19 @@
+{
+  "id": "ec3a0276-81d6-4742-95f2-d55685e0061f",
+  "name": "Cardputer-Adv Sky & RF Deck",
+  "description": "All-in-one M5Stack Cardputer-Adv + Cap CC1101 (U219) instrument: live Wi-Fi ADS-B aviation radar scope (FR24 & adsb.lol with auto IP geolocation), 433MHz CC1101 real-time spectrum waterfall & EV1527/PT2262 OOK pulse sniffer (with 400-406MHz weather balloon & 435-438MHz satellite bands), and onboard ST25R3916 13.56MHz ISO14443A/NDEF NFC scanner.",
+  "boards": [
+    "m5stack/cardputer-adv"
+  ],
+  "images": [
+    { "file": "images/cover.png", "is_cover": true },
+    { "file": "images/screen2.png" },
+    { "file": "images/screen3.png" }
+  ],
+  "tags": [
+    "radar",
+    "rf",
+    "nfc"
+  ],
+  "author_id": "esphub"
+}
