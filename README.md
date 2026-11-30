@@ -22,6 +22,31 @@ EspHub projects and firmware examples for the **M5Stack Cardputer** series (`m5s
 | `xiaozhi-adv-car` | Xiaozhi Adv Car | `m5stack/cardputer-adv` | `27446f32-982e-467b-92e6-83ee89507e3d` |
 | `xiaozhi-cardputer` | Xiaozhi Cardputer | `m5stack/cardputer` | `ee854148-8baf-4ca4-acda-a7520f546d84` |
 
+## Manually Entering EspHub Bootloader
+
+Normally, an online device switches into **EspHub Bootloader** mode wirelessly via EspHub (`bootloader_enter`). If the device is offline—for example, moved to a new Wi-Fi network or running an app unable to reach EspHub—every project in this repository supports a **physical boot-key trigger** (`common/app/main/cardputer_bootloader.h` calling `eh_enter_bootloader()`):
+
+### M5Stack Cardputer & Cardputer-Adv
+1. Press and **hold the top-left `Esc` (`` ` / ~ ``) key** on the keyboard.
+2. While holding `Esc`, **flip the power switch ON** or **short-press `RST`**.
+3. Keep holding `Esc` for **~1.5 seconds**, then release.
+
+At the very start of `app_main()` (before Wi-Fi, display, or app initialization), the firmware samples the `Esc` key once:
+- If **not pressed**, it restores the keyboard pins immediately and continues normal startup with **< 1 ms overhead** and zero background RAM usage.
+- If **held for ~50 ms**, it initializes NVS and calls `eh_enter_bootloader()` to reboot straight into **EspHub Bootloader** mode, where the device reconnects to your saved Wi-Fi (or opens the `EspHub-XXXX` setup hotspot if offline) ready for wireless OTA.
+
+### EspHub Bootloader vs. ROM Boot Mode (Download Mode)
+
+Do not confuse **EspHub Bootloader** with the ESP32-S3 hardware **Boot Mode (ROM Download Mode)**:
+
+| Aspect | **EspHub Bootloader (Launcher Mode)** | **ROM Boot Mode (Download Mode)** |
+|---|---|---|
+| **What runs** | EspHub Launcher firmware (`launcher_a` / `launcher_b` in flash) | ESP32-S3 built-in mask ROM (`waiting for download`) |
+| **How to enter** | **Wireless:** EspHub `bootloader_enter`<br>**Physical:** Hold keyboard **`Esc` (`` ` ``)** + power on / press `RST` (~1.5 s) | Hold side **`G0` button** (GPIO 0 strapping pin) + power on / press `RST` while connected over USB |
+| **Primary use** | **Wireless OTA** app/bootloader updates, partition layout changes, and local Wi-Fi recovery (`EH-WIFI` over USB serial or `EspHub-XXXX` hotspot) | **USB flashing with `esptool`** — only needed for first-time EspHub initialization or recovering a corrupted/non-booting flash |
+| **Data & Wi-Fi preserved** | **Yes** — keeps device identity and saved Wi-Fi credentials in NVS | Depends on `esptool` flags (`--erase-all` wipes all flash and NVS) |
+| **How to exit** | Install or start an app via EspHub (`ota_install` / `bootloader_exit`) | Power-cycle or press `RST` without holding `G0` |
+
 ## Local Validation & Build
 
 ```bash
