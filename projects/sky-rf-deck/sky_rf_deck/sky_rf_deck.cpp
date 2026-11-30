@@ -22,7 +22,8 @@ namespace {
 constexpr int kW = 240;
 constexpr int kH = 135;
 
-// Shared Cap SPI3 bus on Cardputer-Adv
+// Shared Cap SPI2 bus on Cardputer-Adv (M5GFX ST7789V2 LCD uses SPI3_HOST!)
+constexpr spi_host_device_t CAP_SPI_HOST = SPI2_HOST;
 constexpr gpio_num_t PIN_CAP_PWR_EN = GPIO_NUM_3;
 constexpr gpio_num_t PIN_SPI_SCK = GPIO_NUM_40;
 constexpr gpio_num_t PIN_SPI_MOSI = GPIO_NUM_14;
@@ -103,11 +104,11 @@ void initSharedCapSpi() {
     bus_cfg.quadhd_io_num = -1;
     bus_cfg.max_transfer_sz = 256;
 
-    esp_err_t err = spi_bus_initialize(SPI3_HOST, &bus_cfg, SPI_DMA_CH_AUTO);
-    if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
-        ESP_LOGE(TAG, "SPI3 init failed: %s", esp_err_to_name(err));
+    esp_err_t err = spi_bus_initialize(CAP_SPI_HOST, &bus_cfg, SPI_DMA_CH_AUTO);
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "CAP SPI2 init failed: %s", esp_err_to_name(err));
     } else {
-        ESP_LOGI(TAG, "Shared Cap SPI3 ready (PWR_EN=%d SCK=%d MOSI=%d MISO=%d)",
+        ESP_LOGI(TAG, "Shared Cap SPI2 ready (PWR_EN=%d SCK=%d MOSI=%d MISO=%d)",
                  (int)PIN_CAP_PWR_EN, (int)PIN_SPI_SCK, (int)PIN_SPI_MOSI, (int)PIN_SPI_MISO);
     }
 }
@@ -506,10 +507,10 @@ extern "C" void sky_rf_deck_main() {
     initSharedCapSpi();
 
     static Cc1101Radio radio;
-    bool cc_ok = radio.begin(SPI3_HOST);
+    bool cc_ok = radio.begin(CAP_SPI_HOST);
 
     static St25r3916Nfc nfc;
-    bool nfc_ok = nfc.begin(SPI3_HOST);
+    bool nfc_ok = nfc.begin(CAP_SPI_HOST);
 
     ESP_LOGI(TAG, "Hardware self-test: KBD=%d CC1101=%d(v=0x%02X) NFC=%d(r=%u) FreeHeap=%lu",
              kbd.isReady(), cc_ok, radio.version(), nfc_ok, nfc.icRev(),
