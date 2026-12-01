@@ -9,11 +9,10 @@ Source review and implementation date: 2026-12-01. Scope is the source-visible, 
 | [M5Gemini](../projects/m5gemini/README.md) | Original native Gemini Live application, keyboard/audio/HAL | Own API key and supported model; original replacement alerts/art; concurrent streaming/SDK heap needs measurement |
 | [M5Tuna](../projects/m5tuna/README.md) | Original native tuner and real Q DSP implementation | ADV microphone/pitch accuracy and SDK coexistence need hardware validation |
 | [Plai](../projects/plai/README.md) | Original native Meshtastic/LoRa communicator | SX1262 LoRa CAP + microSD; replaced unverified stock media; radio region/operation unverified |
-| [MicroPython Shell](../projects/micropython-shell/README.md) | Actual v1.27.0 engine, original Shell/editor/ST7789/WLAN | Documented Unix/1970 Python epoch, replacement font, no unused Bluetooth; safe existing-volume mount and no-PSRAM heap need hardware validation |
 
-All four build as native ESP-IDF applications with SDK v9.1.0. They keep Esc recovery, actual-device-table App OTA and shared NVS; no prefix migration, Arduino fallback or fake substitute application is added. Their real project IDs are registered as private integration drafts. Source pins, licenses, media provenance and verification boundaries are in each project directory.
+All three build as native ESP-IDF applications with SDK v9.1.0. They keep Esc recovery, actual-device-table App OTA and shared NVS; no prefix migration, Arduino fallback or fake substitute application is added. Their real project IDs are registered as private integration drafts. Source pins, licenses, media provenance and verification boundaries are in each project directory.
 
-Official UserDemo and Xiaozhi already have integrations here and are not duplicated. Arduino projects remain outside this migration policy.
+Official UserDemo and Xiaozhi already have integrations here and are not duplicated. Arduino projects remain outside this migration policy. MicroPython Shell migration was explicitly cancelled by the owner; its source integration and private EspHub draft were removed.
 
 ## Flipper ADV: buildable prototype, not a distributable project yet
 

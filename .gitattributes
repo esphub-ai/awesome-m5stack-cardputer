@@ -1,6 +1,4 @@
 # Preserve fetched-license text, patch context lines and upstream generator output.
-# The pinned font README has seven/eight-character Setext heading underlines.
-projects/micropython-shell/licenses/upstream/README conflict-marker-size=9
 projects/*/licenses/** linguist-vendored=true whitespace=-blank-at-eol,-blank-at-eof
 projects/m5gemini/*LICENSE*.txt linguist-vendored=true whitespace=-blank-at-eol,-blank-at-eof
 projects/m5gemini/*NOTICES.txt linguist-vendored=true whitespace=-blank-at-eol,-blank-at-eof

@@ -1,7 +1,0 @@
-dependencies:
-  micropython_port:
-    path: "${EH_PROJECT_DIR}/micropython_port"
-  espressif/mdns: "1.1.0"
-  espressif/tinyusb:
-    git: https://github.com/micropython/tinyusb-espressif.git
-    version: e4c0ec3caab3d9c25374de7047653b9ced8f14ff
