@@ -1,0 +1,5 @@
+dependencies:
+  m5gemini_native:
+    path: "${EH_PROJECT_DIR}/m5gemini_native"
+  espressif/esp_websocket_client:
+    version: "1.4.0"

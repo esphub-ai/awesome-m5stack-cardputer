@@ -1,0 +1,6 @@
+# Preserve fetched-license text, patch context lines and upstream generator output.
+projects/*/licenses/** linguist-vendored=true whitespace=-blank-at-eol,-blank-at-eof
+projects/m5gemini/*LICENSE*.txt linguist-vendored=true whitespace=-blank-at-eol,-blank-at-eof
+projects/m5gemini/*NOTICES.txt linguist-vendored=true whitespace=-blank-at-eol,-blank-at-eof
+projects/*/*/esphub.patch whitespace=-blank-at-eol
+projects/plai/plai_native/proto/** linguist-generated=true whitespace=-blank-at-eol,-blank-at-eof

@@ -15,6 +15,9 @@ EspHub projects and firmware examples for the **M5Stack Cardputer** series (`m5s
 |---|---|---|---|
 | `doom-adv` | [Doom ADV (bring your own converted IWAD)](projects/doom-adv/README.md) | `m5stack/cardputer-adv` | `b21050c8-3a40-492a-8bd3-84df3aa906bb` |
 | `factory-demo` | Cardputer-Adv Factory Demo | `m5stack/cardputer-adv` | `2ee57a62-f7c0-4a27-88ef-1b516c2c3a4e` |
+| `m5gemini` | [M5Gemini Live voice assistant (own API key)](projects/m5gemini/README.md) | `m5stack/cardputer-adv` | `c8553cc5-8db8-46b7-a12f-24de739d1685` |
+| `m5tuna` | [M5Tuna chromatic tuner](projects/m5tuna/README.md) | `m5stack/cardputer-adv` | `4b54025e-4367-429b-893d-8694b409c2d4` |
+| `plai` | [Plai LoRa messenger (SX1262 CAP + microSD)](projects/plai/README.md) | `m5stack/cardputer-adv` | `030935f4-7a58-4e53-a42c-eeb8aaa5f977` |
 | `ruview-csi` | RuView Wi-Fi CSI Node | `m5stack/cardputer`, `m5stack/cardputer-adv` | `cb4b9518-4499-47bb-b5c4-ca9911f432a1` |
 | `sky-rf-deck` | Cardputer-Adv Sky & RF Deck | `m5stack/cardputer-adv` | `ec3a0276-81d6-4742-95f2-d55685e0061f` |
 | `tape-loader` | Cardputer 8-Bit Tape Loader | `m5stack/cardputer`, `m5stack/cardputer-adv` | `dbb0e03f-d6fe-4e06-86dc-a77bb761c3cf` |
@@ -54,6 +57,19 @@ Do not confuse **EspHub Bootloader** with the ESP32-S3 hardware **Boot Mode (ROM
 The repository's MIT license covers its original integration code, not all fetched
 applications or game data. See [Doom ADV's notices](projects/doom-adv/THIRD_PARTY_NOTICES.md)
 for the GPL engine and separate asset requirements. Doom ADV does **not** bundle a WAD.
+The native [M5Gemini](projects/m5gemini/THIRD_PARTY_NOTICES.md),
+[M5Tuna](projects/m5tuna/THIRD_PARTY_NOTICES.md) and
+[Plai](projects/plai/THIRD_PARTY_NOTICES.md) integrations preserve their respective
+GPL grants and dependency notices. Plai's unverified stock media and M5Gemini's
+reused alert samples/product artwork are replaced with original integration assets.
+Build success is not hardware, radio or live voice-service acceptance; each project's
+README lists its external requirements and verification gaps.
+
+## Native App startup and installation
+
+M5Gemini owns its upstream Wi-Fi UI/reconnection policy; M5Tuna and Plai use SDK-managed Wi-Fi. All three initialize an app-owned SNTP clock on station IP events for cold-boot TLS certificate validation; the SDK starts SNTP automatically only in Launcher mode. Existing clock services are respected, and no extra Wi-Fi manager is added.
+
+Install standalone `app.bin` files through normal EspHub App OTA, which resolves the device's actual partition table. Newly provisioned devices may have 960 KiB Launcher slots/app offset `0x200000`, while existing devices retain older layouts. Building these apps does not migrate that prefix. Never use IDF's generic `app-flash` command, which can target Launcher A rather than the application slot.
 
 ## Local Validation & Build
 

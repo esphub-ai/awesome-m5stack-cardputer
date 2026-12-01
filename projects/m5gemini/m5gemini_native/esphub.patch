@@ -1,0 +1,139 @@
+--- a/main/settings/settings.cpp
++++ b/main/settings/settings.cpp
+@@ -198,13 +198,6 @@
+         for (const char* const* p = NVS_PARTITIONS; *p; ++p)
+         {
+             esp_err_t err = nvs_flash_init_partition(*p);
+-            if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND)
+-            {
+-                ESP_LOGW(TAG, "NVS partition '%s' truncated or new version, erasing...", *p);
+-                err = nvs_flash_erase_partition(*p);
+-                if (err == ESP_OK)
+-                    err = nvs_flash_init_partition(*p);
+-            }
+             if (err == ESP_OK)
+             {
+                 _active_partition = *p;
+@@ -313,7 +306,7 @@
+                     {
+                         cached_value.str_val = item.default_val;
+                     }
+-                    ESP_LOGI(TAG, "Loaded string %s = %s", cache_key.c_str(), cached_value.str_val.c_str());
++                    ESP_LOGD(TAG, "Loaded string %s", cache_key.c_str());
+                     break;
+                 }
+                 default:
+@@ -715,7 +708,7 @@
+ 
+             if (import_ok)
+             {
+-                ESP_LOGI(TAG, "Imported setting: %s = %s", cache_key.c_str(), value_str.c_str());
++                ESP_LOGD(TAG, "Imported setting: %s", cache_key.c_str());
+                 success = true;
+             }
+             else
+--- a/main/hal/wifi/wifi.cpp
++++ b/main/hal/wifi/wifi.cpp
+@@ -113,9 +113,7 @@
+         _wifi_settings.dns = _settings->getString("wifi", "dns");
+ 
+         ESP_LOGI(TAG,
+-                 "Initializing WiFi with SSID: %s, password: %s",
+-                 _wifi_settings.ssid.c_str(),
+-                 _wifi_settings.password.c_str());
++                 "Initializing WiFi with configured credentials");
+ 
+         // Initialize TCP/IP adapter
+         esp_err_t err = esp_netif_init();
+@@ -127,7 +125,7 @@
+ 
+         // Create default event loop if not already created
+         err = esp_event_loop_create_default();
+-        if (err != ESP_OK)
++        if (err != ESP_OK && err != ESP_ERR_INVALID_STATE)
+         {
+             ESP_LOGE(TAG, "Failed to create default event loop: %s", esp_err_to_name(err));
+             return false;
+@@ -231,7 +229,8 @@
+         }
+         esp_netif_destroy_default_wifi(_sta_netif);
+         _sta_netif = nullptr;
+-        err = esp_event_loop_delete_default();
++        // EspHub owns the shared event loop.
++        err = ESP_OK;
+         if (err != ESP_OK)
+         {
+             ESP_LOGE(TAG, "Failed to delete default event loop: %s", esp_err_to_name(err));
+@@ -390,7 +389,7 @@
+ 
+             // Create default event loop
+             err = esp_event_loop_create_default();
+-            if (err != ESP_OK)
++            if (err != ESP_OK && err != ESP_ERR_INVALID_STATE)
+             {
+                 ESP_LOGE(TAG, "Failed to create default event loop: %s", esp_err_to_name(err));
+                 return networks;
+@@ -516,7 +515,7 @@
+             esp_wifi_stop();
+             esp_wifi_deinit();
+             esp_netif_destroy_default_wifi(temp_sta_netif);
+-            esp_event_loop_delete_default();
++            // Keep EspHub's shared event loop alive after scans.
+         }
+ 
+         return networks;
+--- a/main/app/s2s_client.cpp
++++ b/main/app/s2s_client.cpp
+@@ -1,3 +1,4 @@
++#include "esp_crt_bundle.h"
+ #include "s2s_client.h"
+ #include "audio_buffer.h"
+ #include "esp_websocket_client.h"
+@@ -883,6 +884,7 @@
+ 
+         esp_websocket_client_config_t ws_cfg = {};
+         ws_cfg.uri = url.c_str();
++        ws_cfg.crt_bundle_attach = esp_crt_bundle_attach;
+         ws_cfg.task_prio = 5;
+         ws_cfg.buffer_size = WS_BUFFER_SIZE;
+         ws_cfg.reconnect_timeout_ms = 0; // we handle reconnection ourselves
+--- a/main/app/gemini_app.cpp
++++ b/main/app/gemini_app.cpp
+@@ -9,8 +9,7 @@
+ #include "s2s_client.h"
+ #include <vector>
+ #include "assets/g_fonts.hpp"
+-#include "assets/gemini_icon.h"
+-#include "assets/qr_gemini.h"
++#include "m5gemini_ui_icon.h"
+ #include "assets/anm_disconnected.h"
+ #include "assets/anm_wifi.h"
+ #include "assets/anm_internet.h"
+@@ -470,7 +469,7 @@
+     int lineHeight = _hal->canvas()->fontHeight(FONT_16);
+     _hal->canvas()->drawCenterString("Gemini AI", _hal->canvas()->width() / 2, offestY);
+     offestY += lineHeight * 2;
+-    _hal->canvas()->pushImage((_hal->canvas()->width() - 64) / 2, offestY, 64, 64, image_data_gemini_icon, TFT_BLACK);
++    _hal->canvas()->pushImage((_hal->canvas()->width() - 64) / 2, offestY, 64, 64, image_data_m5gemini_ui_icon, TFT_BLACK);
+ 
+     _hal->canvas()->pushImage((_hal->canvas()->width() - 64) / 2 - 50 - 8, offestY + 7, 50, 50, image_data_mic, TFT_BLACK);
+     _hal->canvas()->pushImage((_hal->canvas()->width() - 64) / 2 + 64 + 8, offestY + 7, 50, 50, image_data_playing3, TFT_BLACK);
+@@ -542,13 +541,14 @@
+     if (is_rendered)
+         return false;
+     _hal->canvas()->fillScreen(THEME_COLOR_BG);
+-    _hal->canvas()->pushImage(0, 0, 135, 135, image_data_qr_gemini);
++    // No copied product logo or logo-bearing QR artwork. Same API-key destination.
+     _hal->canvas()->setFont(FONT_16);
+     _hal->canvas()->setTextColor(THEME_COLOR_TITLE);
+-    int center_x = _hal->canvas()->height() + (_hal->canvas()->width() - _hal->canvas()->height()) / 2;
+-    _hal->canvas()->drawCenterString("Gemini", center_x, _hal->canvas()->height() / 2 - _hal->canvas()->fontWidth());
++    _hal->canvas()->drawCenterString("Get Gemini API key", _hal->canvas()->width() / 2, 16);
+     _hal->canvas()->setTextColor(TFT_LIGHTGREY);
+-    _hal->canvas()->drawCenterString("Get API key", center_x, _hal->canvas()->height() / 2 + _hal->canvas()->fontWidth());
++    _hal->canvas()->drawCenterString("aistudio.google.com", _hal->canvas()->width() / 2, 48);
++    _hal->canvas()->drawCenterString("/apikey", _hal->canvas()->width() / 2, 70);
++    _hal->canvas()->drawCenterString("Esc: back", _hal->canvas()->width() / 2, 105);
+     is_rendered = true;
+     return true;
+ }

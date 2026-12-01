@@ -1,0 +1,3 @@
+dependencies:
+  m5tuna_native:
+    path: "${EH_PROJECT_DIR}/m5tuna_native"

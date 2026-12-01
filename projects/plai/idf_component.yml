@@ -1,0 +1,3 @@
+dependencies:
+  plai_native:
+    path: "${EH_PROJECT_DIR}/plai_native"
