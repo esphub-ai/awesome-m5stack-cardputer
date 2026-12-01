@@ -1,7 +1,7 @@
 {
   "id": "b21050c8-3a40-492a-8bd3-84df3aa906bb",
   "name": "Doom ADV",
-  "description": "Native ESP-IDF Doom/GBADoom engine for Cardputer ADV. Requires your own authorized, port-converted IWAD in a separate doom_wad partition; no game data is bundled. Hold Esc while powering on or resetting to return to EspHub Bootloader. Hardware gameplay is not yet verified.",
+  "description": "EspHub port of zspuspoki/CardPuterAdvancedDoom (commit 64ca8986) for M5Stack Cardputer ADV. Native ESP-IDF Doom/GBADoom engine for Cardputer ADV. Requires your own authorized, port-converted IWAD in a separate doom_wad partition; no game data is bundled. Hold Esc while powering on or resetting to return to EspHub Bootloader. Hardware gameplay is not yet verified.",
   "boards": [
     "m5stack/cardputer-adv"
   ],

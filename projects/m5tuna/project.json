@@ -1,7 +1,7 @@
 {
   "id": "4b54025e-4367-429b-893d-8694b409c2d4",
   "name": "M5Tuna",
-  "description": "Native ESP-IDF instrument tuner with upstream Q DSP pitch detection, waveform and Cardputer ADV ES8311/TCA8418 drivers. Hold Esc at startup for EspHub Bootloader. Hardware tuning accuracy is not yet verified.",
+  "description": "EspHub port of d4rkmen/M5Tuna (commit 1b7930ea) for M5Stack Cardputer ADV. Native ESP-IDF instrument tuner with upstream Q DSP pitch detection, waveform and Cardputer ADV ES8311/TCA8418 drivers. Hold Esc at startup for EspHub Bootloader. Hardware tuning accuracy is not yet verified.",
   "boards": [
     "m5stack/cardputer-adv"
   ],

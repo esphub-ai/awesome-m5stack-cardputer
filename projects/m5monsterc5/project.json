@@ -1,7 +1,7 @@
 {
   "id": "8b9246cb-53bc-48ad-b7e7-82c6305d4e79",
   "name": "M5MonsterC5 Companion",
-  "description": "Native ESP-IDF companion UI for the M5MonsterC5 ESP32-C5 add-on board (JanOS) on Cardputer and Cardputer ADV. Hold Esc at startup for EspHub Bootloader. Requires external M5MonsterC5 hardware; hardware behavior not yet verified.",
+  "description": "EspHub port of C5Lab/M5MonsterC5-CardputerADV (commit e2a1f370) for M5Stack Cardputer and M5Stack Cardputer ADV. Native ESP-IDF companion UI for the M5MonsterC5 ESP32-C5 add-on board (JanOS) on Cardputer and Cardputer ADV. Hold Esc at startup for EspHub Bootloader. Requires external M5MonsterC5 hardware; hardware behavior not yet verified.",
   "boards": [
     "m5stack/cardputer",
     "m5stack/cardputer-adv"
