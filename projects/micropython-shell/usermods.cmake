@@ -1,0 +1,6 @@
+include("${mp_shell_SOURCE_DIR}/st7789_mpy/micropython.cmake")
+add_library(usermod_eh INTERFACE)
+target_sources(usermod_eh INTERFACE "${CMAKE_CURRENT_LIST_DIR}/micropython_port/eh_native.c")
+idf_component_get_property(eh_agent_source eh_agent COMPONENT_DIR)
+target_include_directories(usermod_eh INTERFACE "${eh_agent_source}/include")
+target_link_libraries(usermod INTERFACE usermod_eh)

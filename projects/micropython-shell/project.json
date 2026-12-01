@@ -1,0 +1,9 @@
+{
+  "id": "113d94d3-f151-4fcc-a644-f3934ab0395c",
+  "name": "MicroPython Shell",
+  "description": "Actual MicroPython v1.27.0 engine with BeanPieChen's native Cardputer ADV Shell, editor and WLAN UI.",
+  "boards": ["m5stack/cardputer-adv"],
+  "upstream": "https://github.com/BeanPieChen/MicroPythonShell/tree/b68b38f922b1d0f6537b88c6b4139f21ffd8503a",
+  "tags": ["development", "micropython", "utility"],
+  "author_id": "esphub"
+}

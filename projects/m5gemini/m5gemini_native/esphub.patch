@@ -1,3 +1,41 @@
+--- a/main/main.cpp
++++ b/main/main.cpp
+@@ -5,6 +5,7 @@
+ #include "esp_log.h"
+ #include "hal/hal_cardputer.h"
+ #include "app/gemini_app.h"
++#include "gemini_credentials_bridge.h"
+ 
+ static const char* TAG = "M5Gemini";
+ 
+@@ -18,6 +19,7 @@
+ {
+     ESP_LOGI(TAG, "Starting M5Gemini application");
+     settings.init();
++    gemini_seed_credentials(settings);
+     hal.init();
+     settings.setHal(&hal);
+     GeminiApp app(&hal);
+--- a/main/settings/settings.h
++++ b/main/settings/settings.h
+@@ -105,7 +105,7 @@
+          * @param value Boolean value
+          * @return true if successful
+          */
+-        bool setBool(const std::string& ns, const std::string& key, bool value);
++        bool setBool(const std::string& ns, const std::string& key, bool value, bool persist = true);
+ 
+         /**
+          * @brief Set number setting value
+@@ -123,7 +123,7 @@
+          * @param value String value
+          * @return true if successful
+          */
+-        bool setString(const std::string& ns, const std::string& key, const std::string& value);
++        bool setString(const std::string& ns, const std::string& key, const std::string& value, bool persist = true);
+ 
+         /**
+          * @brief Save all modified settings to NVS
 --- a/main/settings/settings.cpp
 +++ b/main/settings/settings.cpp
 @@ -198,13 +198,6 @@
@@ -23,7 +61,41 @@
                      break;
                  }
                  default:
-@@ -715,7 +708,7 @@
+@@ -365,7 +358,7 @@
+         return item ? item->default_val : "";
+     }
+ 
+-    bool Settings::setBool(const std::string& ns, const std::string& key, bool value)
++    bool Settings::setBool(const std::string& ns, const std::string& key, bool value, bool persist)
+     {
+         const SettingItem_t* item = _findItem(ns, key);
+         if (!item || item->type != TYPE_BOOL)
+@@ -378,6 +371,7 @@
+         cached_value.type = TYPE_BOOL;
+         cached_value.bool_val = value;
+         _cache[cache_key] = cached_value;
++        if (!persist) return true;
+ 
+         nvs_handle_t nvs_handle;
+         esp_err_t err = nvs_open_from_partition(_active_partition, ns.c_str(), NVS_READWRITE, &nvs_handle);
+@@ -421,7 +415,7 @@
+         return err == ESP_OK;
+     }
+ 
+-    bool Settings::setString(const std::string& ns, const std::string& key, const std::string& value)
++    bool Settings::setString(const std::string& ns, const std::string& key, const std::string& value, bool persist)
+     {
+         const SettingItem_t* item = _findItem(ns, key);
+         if (!item || item->type != TYPE_STRING)
+@@ -434,6 +428,7 @@
+         cached_value.type = TYPE_STRING;
+         cached_value.str_val = value;
+         _cache[cache_key] = cached_value;
++        if (!persist) return true;
+ 
+         nvs_handle_t nvs_handle;
+         esp_err_t err = nvs_open_from_partition(_active_partition, ns.c_str(), NVS_READWRITE, &nvs_handle);
+@@ -715,7 +710,7 @@
  
              if (import_ok)
              {

@@ -30,7 +30,8 @@ if(NOT CMAKE_BUILD_EARLY_EXPANSION)
 endif()
 idf_component_register(SRCS ${sources} INCLUDE_DIRS ${includes}
     REQUIRES nvs_flash esp_wifi esp_adc driver fatfs mbedtls esp_websocket_client
-        esp_timer esp_event esp_netif esp_lcd efuse sdmmc esp_http_client esp_system)
+        esp_timer esp_event esp_netif esp_lcd efuse sdmmc esp_http_client esp_system
+    PRIV_REQUIRES eh_agent)
 if(NOT CMAKE_BUILD_EARLY_EXPANSION)
     # Original synthesized replacements: never compile upstream's unproven samples.
     target_add_binary_data(${COMPONENT_LIB} "${CMAKE_CURRENT_LIST_DIR}/sound/error.wav" BINARY)

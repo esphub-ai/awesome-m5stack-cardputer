@@ -17,6 +17,7 @@ EspHub projects and firmware examples for the **M5Stack Cardputer** series (`m5s
 | `factory-demo` | Cardputer-Adv Factory Demo | `m5stack/cardputer-adv` | `2ee57a62-f7c0-4a27-88ef-1b516c2c3a4e` |
 | `m5gemini` | [M5Gemini Live voice assistant (own API key)](projects/m5gemini/README.md) | `m5stack/cardputer-adv` | `c8553cc5-8db8-46b7-a12f-24de739d1685` |
 | `m5tuna` | [M5Tuna chromatic tuner](projects/m5tuna/README.md) | `m5stack/cardputer-adv` | `4b54025e-4367-429b-893d-8694b409c2d4` |
+| `micropython-shell` | [Native MicroPython Shell ADV](projects/micropython-shell/README.md) | `m5stack/cardputer-adv` | `113d94d3-f151-4fcc-a644-f3934ab0395c` |
 | `plai` | [Plai LoRa messenger (SX1262 CAP + microSD)](projects/plai/README.md) | `m5stack/cardputer-adv` | `030935f4-7a58-4e53-a42c-eeb8aaa5f977` |
 | `ruview-csi` | RuView Wi-Fi CSI Node | `m5stack/cardputer`, `m5stack/cardputer-adv` | `cb4b9518-4499-47bb-b5c4-ca9911f432a1` |
 | `sky-rf-deck` | Cardputer-Adv Sky & RF Deck | `m5stack/cardputer-adv` | `ec3a0276-81d6-4742-95f2-d55685e0061f` |
@@ -64,10 +65,19 @@ GPL grants and dependency notices. Plai's unverified stock media and M5Gemini's
 reused alert samples/product artwork are replaced with original integration assets.
 Build success is not hardware, radio or live voice-service acceptance; each project's
 README lists its external requirements and verification gaps.
+[MicroPython Shell](projects/micropython-shell/README.md) preserves the MIT engine,
+Shell and native display module with their dependency notices. Its BIOS-derived
+font is replaced with an explicitly public-domain bitmap font.
+
+## Remaining source candidates
+
+[Native migration status](docs/native-port-status.md) records the remaining audit boundary. Flipper ADV has a genuine source-built prototype, but it is not registered or distributed as a project here until the separate ESP32/ADV contribution permission gap is resolved. Inherited original GPL rights are not treated as missing.
 
 ## Native App startup and installation
 
-M5Gemini owns its upstream Wi-Fi UI/reconnection policy; M5Tuna and Plai use SDK-managed Wi-Fi. All three initialize an app-owned SNTP clock on station IP events for cold-boot TLS certificate validation; the SDK starts SNTP automatically only in Launcher mode. Existing clock services are respected, and no extra Wi-Fi manager is added.
+M5Gemini and MicroPython Shell own their upstream Wi-Fi UI/reconnection policy; M5Tuna and Plai use SDK-managed Wi-Fi. All four initialize an app-owned SNTP clock on station IP events for cold-boot TLS certificate validation; the SDK starts SNTP automatically only in Launcher mode. Existing clock services are respected, and no extra Wi-Fi manager is added.
+
+MicroPython Shell deliberately uses the Unix/1970 Python epoch to agree with native RTC/TLS; its README documents timestamp conversion, the replacement font, disabled unused Bluetooth and safe existing-filesystem behavior.
 
 Install standalone `app.bin` files through normal EspHub App OTA, which resolves the device's actual partition table. Newly provisioned devices may have 960 KiB Launcher slots/app offset `0x200000`, while existing devices retain older layouts. Building these apps does not migrate that prefix. Never use IDF's generic `app-flash` command, which can target Launcher A rather than the application slot.
 
