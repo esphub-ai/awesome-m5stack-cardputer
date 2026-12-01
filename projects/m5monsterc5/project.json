@@ -6,6 +6,18 @@
     "m5stack/cardputer",
     "m5stack/cardputer-adv"
   ],
+  "images": [
+    {
+      "file": "images/cover.png",
+      "is_cover": true
+    },
+    {
+      "file": "images/screen2.png"
+    },
+    {
+      "file": "images/screen3.png"
+    }
+  ],
   "upstream": "https://github.com/C5Lab/M5MonsterC5-CardputerADV/tree/e2a1f370689bdac30e5973edfd668cb8c9c205ca",
   "tags": [
     "rf",

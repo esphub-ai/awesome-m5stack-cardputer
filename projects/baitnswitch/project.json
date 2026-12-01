@@ -5,6 +5,18 @@
   "boards": [
     "m5stack/cardputer-adv"
   ],
+  "images": [
+    {
+      "file": "images/cover.png",
+      "is_cover": true
+    },
+    {
+      "file": "images/screen2.png"
+    },
+    {
+      "file": "images/screen3.png"
+    }
+  ],
   "upstream": "https://github.com/integerQuant/baitnswitch/tree/6908419ef2dce71cb43e6c2d52a0c3afc47c9493",
   "tags": [
     "usb",

@@ -6,6 +6,18 @@
     "m5stack/cardputer",
     "m5stack/cardputer-adv"
   ],
+  "images": [
+    {
+      "file": "images/cover.png",
+      "is_cover": true
+    },
+    {
+      "file": "images/screen2.png"
+    },
+    {
+      "file": "images/screen3.png"
+    }
+  ],
   "upstream": "https://github.com/AndryTheBeast/CARDSTICK-AI/tree/5cd545dc15c6cf22d68dc35ed034e00f4c0b59d0",
   "tags": [
     "ai",

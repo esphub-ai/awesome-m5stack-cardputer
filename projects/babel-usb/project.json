@@ -5,6 +5,18 @@
   "boards": [
     "m5stack/cardputer-adv"
   ],
+  "images": [
+    {
+      "file": "images/cover.png",
+      "is_cover": true
+    },
+    {
+      "file": "images/screen2.png"
+    },
+    {
+      "file": "images/screen3.png"
+    }
+  ],
   "upstream": "https://github.com/BenjaminAddison/babel-USB-Cardputer/tree/2d4e51e16c5edb219af053be1c7a72b09f7e50cd",
   "tags": [
     "usb",

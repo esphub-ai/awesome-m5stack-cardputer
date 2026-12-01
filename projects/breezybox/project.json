@@ -6,6 +6,18 @@
     "m5stack/cardputer",
     "m5stack/cardputer-adv"
   ],
+  "images": [
+    {
+      "file": "images/cover.png",
+      "is_cover": true
+    },
+    {
+      "file": "images/screen2.png"
+    },
+    {
+      "file": "images/screen3.png"
+    }
+  ],
   "upstream": "https://github.com/chrisdiana/breezybox-cardputer/tree/0a168b28b255a90d852b823957af42303a8cda29",
   "tags": [
     "shell",

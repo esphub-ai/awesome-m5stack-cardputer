@@ -2,7 +2,25 @@
   "id": "030935f4-7a58-4e53-a42c-eeb8aaa5f977",
   "name": "Plai",
   "description": "Native Plai Meshtastic communicator for Cardputer ADV with SX1262 LoRa CAP and microSD required. Original generated replacement icons and alert tones; full native controls and audio. Hold Esc on boot to return to EspHub. Hardware operation not yet verified.",
-  "boards": ["m5stack/cardputer-adv"],
+  "boards": [
+    "m5stack/cardputer-adv"
+  ],
+  "images": [
+    {
+      "file": "images/cover.png",
+      "is_cover": true
+    },
+    {
+      "file": "images/screen2.png"
+    },
+    {
+      "file": "images/screen3.png"
+    }
+  ],
   "upstream": "https://github.com/d4rkmen/plai/tree/9f2a6120d1504f9ed4b319579d4510ca5908b930",
-  "tags": ["communication", "meshtastic", "lora"]
+  "tags": [
+    "communication",
+    "meshtastic",
+    "lora"
+  ]
 }
