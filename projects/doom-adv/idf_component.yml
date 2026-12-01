@@ -1,0 +1,3 @@
+dependencies:
+  doom_adv:
+    path: "${EH_PROJECT_DIR}/doom_adv"

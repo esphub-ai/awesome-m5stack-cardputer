@@ -13,6 +13,7 @@ EspHub projects and firmware examples for the **M5Stack Cardputer** series (`m5s
 
 | Slug | Name | Boards | EspHub Project ID |
 |---|---|---|---|
+| `doom-adv` | [Doom ADV (bring your own converted IWAD)](projects/doom-adv/README.md) | `m5stack/cardputer-adv` | `b21050c8-3a40-492a-8bd3-84df3aa906bb` |
 | `factory-demo` | Cardputer-Adv Factory Demo | `m5stack/cardputer-adv` | `2ee57a62-f7c0-4a27-88ef-1b516c2c3a4e` |
 | `ruview-csi` | RuView Wi-Fi CSI Node | `m5stack/cardputer`, `m5stack/cardputer-adv` | `cb4b9518-4499-47bb-b5c4-ca9911f432a1` |
 | `sky-rf-deck` | Cardputer-Adv Sky & RF Deck | `m5stack/cardputer-adv` | `ec3a0276-81d6-4742-95f2-d55685e0061f` |
@@ -47,6 +48,12 @@ Do not confuse **EspHub Bootloader** with the ESP32-S3 hardware **Boot Mode (ROM
 | **Primary use** | **Wireless OTA** app/bootloader updates, partition layout changes, and local Wi-Fi recovery (`EH-WIFI` over USB serial or `EspHub-XXXX` hotspot) | **USB flashing with `esptool`** — only needed for first-time EspHub initialization or recovering a corrupted/non-booting flash |
 | **Data & Wi-Fi preserved** | **Yes** — keeps device identity and saved Wi-Fi credentials in NVS | Depends on `esptool` flags (`--erase-all` wipes all flash and NVS) |
 | **How to exit** | Install or start an app via EspHub (`ota_install` / `bootloader_exit`) | Power-cycle or press `RST` without holding `G0` |
+
+## Third-party licensing
+
+The repository's MIT license covers its original integration code, not all fetched
+applications or game data. See [Doom ADV's notices](projects/doom-adv/THIRD_PARTY_NOTICES.md)
+for the GPL engine and separate asset requirements. Doom ADV does **not** bundle a WAD.
 
 ## Local Validation & Build
 

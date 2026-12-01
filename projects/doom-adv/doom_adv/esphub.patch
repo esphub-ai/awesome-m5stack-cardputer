@@ -1,0 +1,87 @@
+diff --git a/components/GBADoom/include/m_fixed.h b/components/GBADoom/include/m_fixed.h
+index 66841d7..791aee6 100644
+--- a/components/GBADoom/include/m_fixed.h
++++ b/components/GBADoom/include/m_fixed.h
+@@ -37,7 +37,7 @@
+ #include "config.h"
+ #include "doomtype.h"
+ 
+-#include "m_recip.h"
++#include "doom_reciprocal.h"
+ 
+ /*
+  * Fixed point, 32bit as 16.16.
+@@ -138,7 +138,7 @@ inline static CONSTFUNC fixed_t FixedReciprocal(fixed_t v)
+         shift++;
+     }
+ 
+-    fixed_t result = (reciprocalTable[val] >> shift);
++    fixed_t result = (doom_reciprocal(val) >> shift);
+ 
+     return v < 0 ? -result : result;
+ }
+diff --git a/main/main.cpp b/main/main.cpp
+index 3e11cf6..e3cba9e 100644
+--- a/main/main.cpp
++++ b/main/main.cpp
+@@ -15,6 +15,8 @@
+ #include <sys/types.h>
+ 
+ #include "spi_display.hpp"
++#include "freertos/FreeRTOS.h"
++#include "freertos/task.h"
+ 
+ 
+ unsigned short * __sprite_data;
+@@ -29,7 +31,8 @@ extern "C" void __update_sprite() {
+     } else {
+         doom_canvas->pushSprite(0,0);
+     }
+-        
++    // Let the idle task and the EspHub networking tasks run between frames.
++    vTaskDelay(1);
+ }
+ 
+ extern "C" void __set_sprite_pallete(unsigned int i, unsigned char r, unsigned char g, unsigned char b) {
+@@ -297,7 +300,8 @@ extern "C" int doom_main(int argc, const char * argv);
+ 
+ #include "doom_iwad.h"
+ 
+-extern const unsigned char doom_iwad_builtin[4697587UL];
++// EspHub supplies a caller-owned, converted IWAD from a separate data partition.
++extern "C" bool init_wad(void);
+ 
+ void memcheck(const char *tag) {
+     uint32_t free_heap = esp_get_free_heap_size();
+@@ -321,12 +325,6 @@ void canvas_init()
+     __sprite_data = (unsigned short*)doom_canvas->getBuffer();
+ }
+ 
+-extern "C" void init_wad(void)
+-{
+-    doom_iwad = (unsigned char*)doom_iwad_builtin;
+-    doom_iwad_len = sizeof(doom_iwad_builtin);
+-}
+-
+ extern "C" void app_main(void)
+ {
+     memcheck("Start");
+@@ -335,7 +333,17 @@ extern "C" void app_main(void)
+ 
+     canvas_init();
+ 
+-    init_wad();
++    if (!init_wad()) {
++        doom_canvas->setTextColor(0xff, 0);
++        doom_canvas->setCursor(4, 8);
++        doom_canvas->println("DOOM ADV - setup");
++        doom_canvas->println("Install your converted IWAD");
++        doom_canvas->println("in the doom_wad partition.");
++        doom_canvas->println("See projects/doom-adv/README.");
++        doom_canvas->println("Esc + RST: EspHub Bootloader");
++        __update_sprite();
++        return;
++    }
+ 
+     printf("Launch DOOM\n");
+     doom_main(0, 0);
