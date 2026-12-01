@@ -1,7 +1,7 @@
 {
   "id": "ee854148-8baf-4ca4-acda-a7520f546d84",
   "name": "Xiaozhi Cardputer",
-  "description": "XiaoZhi AI voice assistant firmware ported for M5Stack Cardputer v1.1 (PDM microphone + I2S speaker, ST7789 display) with EspHub-managed Wi-Fi and OTA.",
+  "description": "EspHub port of grvmind/xiaozhi-cardputer (commit aa3d7d07) for M5Stack Cardputer. XiaoZhi AI voice assistant firmware ported for M5Stack Cardputer v1.1 (PDM microphone + I2S speaker, ST7789 display) with EspHub-managed Wi-Fi and OTA.",
   "boards": [
     "m5stack/cardputer"
   ],
