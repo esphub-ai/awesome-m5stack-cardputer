@@ -1,0 +1,3 @@
+dependencies:
+  baitnswitch_native:
+    path: "${EH_PROJECT_DIR}/baitnswitch_native"

@@ -5,6 +5,22 @@
   "boards": [
     "m5stack/cardputer-adv"
   ],
+  "images": [
+    {
+      "file": "images/cover.png",
+      "is_cover": true
+    },
+    {
+      "file": "images/screen2.png"
+    },
+    {
+      "file": "images/screen3.png"
+    }
+  ],
   "upstream": "https://github.com/zspuspoki/CardPuterAdvancedDoom/tree/64ca89862472a2cdbdc5d57a8094c19ab4f2f9a5",
-  "tags": ["games", "doom", "bring-your-own-assets"]
+  "tags": [
+    "games",
+    "doom",
+    "bring-your-own-assets"
+  ]
 }

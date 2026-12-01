@@ -1,0 +1,152 @@
+{
+  "upstream_commit": "d66dc1e7e199a1b75aa49ab2b05fe1477534f908",
+  "note": "No game ROMs. Inventory is not a claim that all upstream assets are linked. Known unproven samples and brand artwork excluded before compile.",
+  "files": [
+    {
+      "path": "main/sound/error.wav",
+      "size": 6908,
+      "sha256": "0ff8977406591217c156f5cfda1b367e6d356a5b333fb3636ba01f9d980f644e",
+      "disposition": "Excluded; matches Epidemic Sound-credited Plai sample. Replaced by original synthesis."
+    },
+    {
+      "path": "main/sound/snap.wav",
+      "size": 17598,
+      "sha256": "9c69fc579ca5252f60831f2de988d71ee022288cb5e8b45737702c13940ed908",
+      "disposition": "Excluded; replaced by original synthesis, no reliance on uncertain provenance."
+    },
+    {
+      "path": "main/app/assets/Geist14.c",
+      "size": 9137,
+      "sha256": "bd4d8e638e4995dbb3aa4216fcddda6bcca95f7db529805ba924b40bb693c8c6",
+      "disposition": "Retained upstream UI/font source; unused sections may be linker-eliminated."
+    },
+    {
+      "path": "main/app/assets/Geist14.h",
+      "size": 72,
+      "sha256": "5c4cb2707c8ef0be1dc72b717ba5fc9ded1c02f3301df58c90c8462a58eb5f26",
+      "disposition": "Retained upstream UI/font source; unused sections may be linker-eliminated."
+    },
+    {
+      "path": "main/app/assets/Inter14.c",
+      "size": 12563,
+      "sha256": "76285ec5747389307467fcf661024c7378c86c05bcd9890619f799254e651e32",
+      "disposition": "Retained upstream UI/font source; unused sections may be linker-eliminated."
+    },
+    {
+      "path": "main/app/assets/Inter14.h",
+      "size": 72,
+      "sha256": "e1276e9c4812ba788f35ef1836c28f5ff92f679ed7cdae66f75dd09b2f4a4a61",
+      "disposition": "Retained upstream UI/font source; unused sections may be linker-eliminated."
+    },
+    {
+      "path": "main/app/assets/anm_disconnected.h",
+      "size": 28939,
+      "sha256": "0e09b2f718ba77322c6c75a61a020f19b2fc4dbce9a3b305f78c9d138e12d3b2",
+      "disposition": "Retained upstream UI/font source; unused sections may be linker-eliminated."
+    },
+    {
+      "path": "main/app/assets/anm_error.h",
+      "size": 28934,
+      "sha256": "3213dae22ea9d5f47aa291578211e69ef00c8a27cb4618108b2204d3d556c9be",
+      "disposition": "Retained upstream UI/font source; unused sections may be linker-eliminated."
+    },
+    {
+      "path": "main/app/assets/anm_internet.h",
+      "size": 28953,
+      "sha256": "b9cff0e2b032d5dd26a4d3d8a16296027602a38ecf094560dc3669920a840289",
+      "disposition": "Retained upstream UI/font source; unused sections may be linker-eliminated."
+    },
+    {
+      "path": "main/app/assets/anm_mic.h",
+      "size": 28921,
+      "sha256": "62c0b2ae2c30a884a077fc9f1b631c0c50c09bfbd92a207e17f12168dc07eff9",
+      "disposition": "Retained upstream UI/font source; unused sections may be linker-eliminated."
+    },
+    {
+      "path": "main/app/assets/anm_playing1.h",
+      "size": 28930,
+      "sha256": "afbd555853997bc483ae9d8865d73ea27478a544a4e6cd793dc121cf7d209ac6",
+      "disposition": "Retained upstream UI/font source; unused sections may be linker-eliminated."
+    },
+    {
+      "path": "main/app/assets/anm_playing2.h",
+      "size": 28928,
+      "sha256": "48919e7027083ee2e79da45903ef9036d8046f763f1a5ab7e65de62ec6327b63",
+      "disposition": "Retained upstream UI/font source; unused sections may be linker-eliminated."
+    },
+    {
+      "path": "main/app/assets/anm_playing3.h",
+      "size": 28931,
+      "sha256": "3c77259f172b0dda4f78988a887aaa39defd70b29a6637e46b411c72bf35e29c",
+      "disposition": "Retained upstream UI/font source; unused sections may be linker-eliminated."
+    },
+    {
+      "path": "main/app/assets/anm_wifi.h",
+      "size": 28940,
+      "sha256": "59730e41be74cab2476fbd56c701ef8cf548693905e03c8def47b7e1e80a3d89",
+      "disposition": "Retained upstream UI/font source; unused sections may be linker-eliminated."
+    },
+    {
+      "path": "main/app/assets/g_fonts.cpp",
+      "size": 153,
+      "sha256": "d3858aa2a52286a0ed9dad4cf8fb5ce9bfe3f332e5cb45473f8a2dfcf9e90f42",
+      "disposition": "Retained upstream UI/font source; unused sections may be linker-eliminated."
+    },
+    {
+      "path": "main/app/assets/g_fonts.hpp",
+      "size": 164,
+      "sha256": "f18671c32a2e632a64f5fdd7b17c396a88db01b647ee16b4bb60fe8e60bfe4f3",
+      "disposition": "Retained upstream UI/font source; unused sections may be linker-eliminated."
+    },
+    {
+      "path": "main/app/assets/gemini_icon.h",
+      "size": 46670,
+      "sha256": "c79b002fdaf1c17de69c1ccd833d6ac1f11f7a67953448c03c96bb144c399dec",
+      "disposition": "Excluded brand logo; replaced with original geometric icon."
+    },
+    {
+      "path": "main/app/assets/qr_deepgram.h",
+      "size": 203018,
+      "sha256": "b54267fc5aded77fec06d09fbcb2e79ebfa1eb8d8804b10f350a1f4568a3c1ec",
+      "disposition": "Unused; not included/compiled."
+    },
+    {
+      "path": "main/app/assets/qr_elevenlabs.h",
+      "size": 207222,
+      "sha256": "ca2afb335af0feef55746748eea5b055f72605543a535a77a2bddbaa08d44011",
+      "disposition": "Unused; not included/compiled."
+    },
+    {
+      "path": "main/app/assets/qr_gemini.h",
+      "size": 207207,
+      "sha256": "9ba8a03e4e473bbb7d93f28759886b4a05e28626339a1a8bb494abdae35f0780",
+      "disposition": "Excluded logo-bearing QR; replaced by readable official API-key URL."
+    }
+  ],
+  "replacements": [
+    {
+      "path": "m5gemini_native/sound/error.wav",
+      "size": 5164,
+      "sha256": "4edb75e7129ba1d6b4930b94c5d308a6da1f6e2197f5a28ebd73c41fc69eb75e",
+      "license": "MIT",
+      "generator": "m5gemini_native/make_assets.py",
+      "origin": "Original mathematical synthesis / original geometric drawing; no third-party samples/artwork input."
+    },
+    {
+      "path": "m5gemini_native/sound/snap.wav",
+      "size": 1964,
+      "sha256": "206434e8548dafd52430233544e2f10dc72f8598dfb7ac682dbf6265f392ef2b",
+      "license": "MIT",
+      "generator": "m5gemini_native/make_assets.py",
+      "origin": "Original mathematical synthesis / original geometric drawing; no third-party samples/artwork input."
+    },
+    {
+      "path": "m5gemini_native/m5gemini_ui_icon.h",
+      "size": 29088,
+      "sha256": "2562994b2eb4c34e58178758d1f5b853290bbd9a353c56ba3a229b7f9498fdb0",
+      "license": "MIT",
+      "generator": "m5gemini_native/make_assets.py",
+      "origin": "Original mathematical synthesis / original geometric drawing; no third-party samples/artwork input."
+    }
+  ]
+}

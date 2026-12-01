@@ -1,0 +1,25 @@
+diff --git a/breezybox-cardputer/cmd/wifi.c b/breezybox-cardputer/cmd/wifi.c
+index 38c4f6e..3fd6101 100644
+--- a/breezybox-cardputer/cmd/wifi.c
++++ b/breezybox-cardputer/cmd/wifi.c
+@@ -154,8 +154,8 @@ static esp_err_t wifi_init_once(void)
+ 
+     esp_err_t ret = nvs_flash_init();
+     if (ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+-        nvs_flash_erase();
+-        ret = nvs_flash_init();
++        /* Preserve shared EspHub NVS; do not erase default NVS automatically. */
++        fprintf(stderr, "wifi: NVS init returned %s; preserving NVS\n", esp_err_to_name(ret));
+     }
+     if (ret != ESP_OK) return ret;
+ 
+@@ -165,7 +165,8 @@ static esp_err_t wifi_init_once(void)
+     if (!s_event_loop_ready) {
+         ret = esp_event_loop_create_default();
+         if (ret != ESP_OK && ret != ESP_ERR_INVALID_STATE) return ret;
+-        s_event_loop_ready = true;
++        /* Only mark owned if we created the loop (never delete EspHub shared loop). */
++        if (ret == ESP_OK) s_event_loop_ready = true;
+     }
+ 
+     if (!s_netif_ready) {

@@ -1,0 +1,28 @@
+diff --git a/main/settings/settings.cpp b/main/settings/settings.cpp
+index 1ca2307..dac003a 100644
+--- a/main/settings/settings.cpp
++++ b/main/settings/settings.cpp
+@@ -725,13 +725,7 @@ namespace SETTINGS
+         for (const char* const* p = NVS_PARTITIONS; *p; ++p)
+         {
+             esp_err_t err = nvs_flash_init_partition(*p);
+-            if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND)
+-            {
+-                ESP_LOGW(TAG, "NVS partition '%s' truncated or new version, erasing...", *p);
+-                err = nvs_flash_erase_partition(*p);
+-                if (err == ESP_OK)
+-                    err = nvs_flash_init_partition(*p);
+-            }
++            // EspHub shares NVS: never erase a partition on initialization failure.
+             if (err == ESP_OK)
+             {
+                 _active_partition = *p;
+@@ -749,7 +743,7 @@ namespace SETTINGS
+     {
+         if (!_active_partition)
+             return;
+-        esp_err_t err = nvs_flash_deinit_partition(_active_partition);
++        esp_err_t err = ESP_OK; // Shared NVS remains initialized for EspHub.
+         if (err != ESP_OK)
+         {
+             ESP_LOGE(TAG, "Failed to deinitialize NVS partition '%s': %s", _active_partition, esp_err_to_name(err));

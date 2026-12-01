@@ -1,0 +1,26 @@
+{
+  "id": "7d8c2891-cbfb-47e1-8fa6-f45db3dc194f",
+  "name": "BaitnSwitch",
+  "description": "Native ESP-IDF Switch RCM USB-host payload injector for Cardputer ADV. Browses user-supplied payloads on microSD with preflight checks. Hold Esc at startup for EspHub Bootloader. Hardware USB-host injection not yet verified.",
+  "boards": [
+    "m5stack/cardputer-adv"
+  ],
+  "images": [
+    {
+      "file": "images/cover.png",
+      "is_cover": true
+    },
+    {
+      "file": "images/screen2.png"
+    },
+    {
+      "file": "images/screen3.png"
+    }
+  ],
+  "upstream": "https://github.com/integerQuant/baitnswitch/tree/6908419ef2dce71cb43e6c2d52a0c3afc47c9493",
+  "tags": [
+    "usb",
+    "utility",
+    "native"
+  ]
+}

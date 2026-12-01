@@ -1,0 +1,26 @@
+{
+  "id": "3a7b00de-39fd-45b1-b644-e25f986b9d77",
+  "name": "USB of Babel",
+  "description": "Native ESP-IDF virtual infinite MTP flash drive and interactive path lookup for Cardputer ADV. Hold Esc at startup for EspHub Bootloader. Hardware USB MTP and IMU/display behavior not yet verified.",
+  "boards": [
+    "m5stack/cardputer-adv"
+  ],
+  "images": [
+    {
+      "file": "images/cover.png",
+      "is_cover": true
+    },
+    {
+      "file": "images/screen2.png"
+    },
+    {
+      "file": "images/screen3.png"
+    }
+  ],
+  "upstream": "https://github.com/BenjaminAddison/babel-USB-Cardputer/tree/2d4e51e16c5edb219af053be1c7a72b09f7e50cd",
+  "tags": [
+    "usb",
+    "creative",
+    "native"
+  ]
+}

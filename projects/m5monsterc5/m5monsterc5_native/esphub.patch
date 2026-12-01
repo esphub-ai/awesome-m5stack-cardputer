@@ -1,0 +1,15 @@
+diff --git a/main/settings.c b/main/settings.c
+index bdb1eb0..86699c9 100644
+--- a/main/settings.c
++++ b/main/settings.c
+@@ -82,9 +82,7 @@ esp_err_t settings_init(void)
+     // Initialize NVS
+     esp_err_t ret = nvs_flash_init();
+     if (ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+-        ESP_LOGW(TAG, "NVS partition needs erase, erasing...");
+-        ESP_ERROR_CHECK(nvs_flash_erase());
+-        ret = nvs_flash_init();
++        ESP_LOGW(TAG, "NVS init returned %s; refusing to erase shared EspHub NVS", esp_err_to_name(ret));
+     }
+     
+     if (ret != ESP_OK) {

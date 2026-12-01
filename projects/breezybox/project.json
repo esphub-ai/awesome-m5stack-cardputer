@@ -1,0 +1,27 @@
+{
+  "id": "e4d80e6b-e999-4ffe-8c93-9f2c54eef6f0",
+  "name": "BreezyBox",
+  "description": "Native ESP-IDF BusyBox-inspired Unix shell and virtual terminal system for Cardputer and Cardputer ADV with vi, wget, SSH, BLE keyboard, Lua, and built-in apps. Mounts EspHub LittleFS data partition. Hold Esc at startup for EspHub Bootloader.",
+  "boards": [
+    "m5stack/cardputer",
+    "m5stack/cardputer-adv"
+  ],
+  "images": [
+    {
+      "file": "images/cover.png",
+      "is_cover": true
+    },
+    {
+      "file": "images/screen2.png"
+    },
+    {
+      "file": "images/screen3.png"
+    }
+  ],
+  "upstream": "https://github.com/chrisdiana/breezybox-cardputer/tree/0a168b28b255a90d852b823957af42303a8cda29",
+  "tags": [
+    "shell",
+    "terminal",
+    "native"
+  ]
+}

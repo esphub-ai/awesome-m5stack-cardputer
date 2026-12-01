@@ -1,0 +1,26 @@
+{
+  "id": "c8553cc5-8db8-46b7-a12f-24de739d1685",
+  "name": "M5Gemini",
+  "description": "Native M5Gemini voice assistant using Google Gemini Live API, keyboard, microphone and speaker. Configure your own WiFi and Gemini API key in upstream Settings (Esc). Hold Esc at boot to return to EspHub Bootloader. Hardware and live API operation not yet verified.",
+  "boards": [
+    "m5stack/cardputer-adv"
+  ],
+  "images": [
+    {
+      "file": "images/cover.png",
+      "is_cover": true
+    },
+    {
+      "file": "images/screen2.png"
+    },
+    {
+      "file": "images/screen3.png"
+    }
+  ],
+  "upstream": "https://github.com/d4rkmen/M5Gemini/tree/d66dc1e7e199a1b75aa49ab2b05fe1477534f908",
+  "tags": [
+    "ai",
+    "voice",
+    "gemini"
+  ]
+}
