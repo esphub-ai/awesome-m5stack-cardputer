@@ -1,0 +1,8 @@
+# Cardputer ADV has no PSRAM. Retain SDK Wi-Fi/TLS/NVS defaults.
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+CONFIG_FREERTOS_HZ=1000
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
+CONFIG_FATFS_LFN_STACK=y
+CONFIG_FATFS_API_ENCODING_UTF_8=y
+# Upstream's tight game loop does not feed the idle-task watchdog.
+# Do not disable the watchdog globally: the SDK's configured watchdog stays on.
