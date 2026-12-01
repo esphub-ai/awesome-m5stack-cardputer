@@ -3,18 +3,22 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+#include <string.h>
 #include "driver/gpio.h"
 #include "esp_log.h"
 #include "esp_rom_sys.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
-#include "eh_agent.h"
+#include "eh_agent_ext.h"
+
+#if defined(BOARD_ID) && BOARD_ID == 24
+#include "esp_ota_ops.h"
+#include "esp_system.h"
+#endif
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-esp_err_t eh_nvs_init(void);
 
 #if defined(BOARD_ID) && BOARD_ID == 24
 /* M5Stack Cardputer-Adv (BOARD_ID == 24):
@@ -28,6 +32,15 @@ esp_err_t eh_nvs_init(void);
 #define CP_I2C_SDA GPIO_NUM_8
 #define CP_I2C_SCL GPIO_NUM_9
 #define CP_TCA8418_ADDR 0x34
+#define CP_TCA_ROW_STATUS 0x14
+#define CP_TCA_COL_OUTPUT 0x18
+#define CP_TCA_ROW_KEYPAD 0x1D
+#define CP_TCA_COL_KEYPAD 0x1E
+#define CP_TCA_ROW_DIRECTION 0x23
+#define CP_TCA_COL_DIRECTION 0x24
+#define CP_TCA_ROW_DEBOUNCE_DISABLE 0x29
+#define CP_TCA_ROW_PULL_DISABLE 0x2C
+#define CP_TCA_ESC_BIT 0x01
 
 static inline void cp_i2c_delay(void) {
     esp_rom_delay_us(5);
@@ -145,43 +158,106 @@ static inline bool cp_adv_is_esc_held(void) {
         cp_i2c_stop();
     }
 
-    /* Configure TCA8418 R0 as output LOW, C0 as input with pull-up (static scan
-     * so a key already held before power-on is reliably detected). */
-    bool ok = cp_tca_write_reg(0x1D, 0x00) &&  /* KP_GPIO_1 = GPIO mode */
-              cp_tca_write_reg(0x1E, 0x00) &&  /* KP_GPIO_2 = GPIO mode */
-              cp_tca_write_reg(0x1F, 0x00) &&  /* KP_GPIO_3 = GPIO mode */
-              cp_tca_write_reg(0x2C, 0x00) &&  /* GPIO_PULL_1 = pull-ups enabled */
-              cp_tca_write_reg(0x2D, 0x00) &&  /* GPIO_PULL_2 = pull-ups enabled */
-              cp_tca_write_reg(0x17, 0x00) &&  /* GPIO_DAT_OUT_1 = 0 (R0 LOW) */
-              cp_tca_write_reg(0x24, 0x00) &&  /* GPIO_DIR_2 = C0..C7 input */
-              cp_tca_write_reg(0x23, 0x01);    /* GPIO_DIR_1 = R0 output */
-    if (!ok) {
-        gpio_reset_pin(CP_I2C_SDA);
-        gpio_reset_pin(CP_I2C_SCL);
-        return false;
-    }
-
-    esp_rom_delay_us(50);
-    uint8_t stat2 = 0xFF;
-    bool held = cp_tca_read_reg(0x15 /* GPIO_DAT_STAT_2 */, &stat2) && ((stat2 & 0x01) == 0);
-
-    /* Early exit on normal boot (<1 ms); only debounce 50 ms if Esc is pressed. */
-    if (held) {
-        for (int i = 0; i < 5; ++i) {
-            vTaskDelay(pdMS_TO_TICKS(10));
-            stat2 = 0xFF;
-            if (!cp_tca_read_reg(0x15, &stat2) || (stat2 & 0x01) != 0) {
-                held = false;
-                break;
-            }
+    /* Follow the controller's keypad direction: drive only C0 low and
+     * read R0 with its pull-up enabled. With GPIO debounce enabled, TI's
+     * GPIO_DAT_STAT can return the default value until it sees an edge. */
+    struct {
+        uint8_t reg;
+        uint8_t scan_value;
+        uint8_t saved_value;
+    } scan[] = {
+        { CP_TCA_ROW_KEYPAD, 0, 0 },
+        { CP_TCA_COL_KEYPAD, 0, 0 },
+        { CP_TCA_ROW_DIRECTION, 0, 0 },
+        { CP_TCA_ROW_PULL_DISABLE, 0, 0 },
+        { CP_TCA_ROW_DEBOUNCE_DISABLE, CP_TCA_ESC_BIT, 0 },
+        { CP_TCA_COL_OUTPUT, 0, 0 },
+        { CP_TCA_COL_DIRECTION, CP_TCA_ESC_BIT, 0 },
+    };
+    const unsigned count = sizeof(scan) / sizeof(scan[0]);
+    unsigned restore_count = 0;
+    bool ok = true;
+    for (unsigned i = 0; i < count; ++i) {
+        if (!cp_tca_read_reg(scan[i].reg, &scan[i].saved_value)) {
+            ok = false;
+            break;
+        }
+        ++restore_count;
+        if (!cp_tca_write_reg(scan[i].reg, scan[i].scan_value)) {
+            ok = false;
+            break;
         }
     }
 
-    /* Restore TCA8418 R0 back to input and release I2C pins cleanly. */
-    (void)cp_tca_write_reg(0x23, 0x00);
+    uint8_t rows = 0xFF;
+    bool held = false;
+    if (ok) {
+        esp_rom_delay_us(50);
+        ok = cp_tca_read_reg(CP_TCA_ROW_STATUS, &rows);
+        held = ok && !(rows & CP_TCA_ESC_BIT);
+    }
+
+    /* Only wait for software debounce if the key is already down. */
+    for (int i = 0; held && i < 5; ++i) {
+        vTaskDelay(pdMS_TO_TICKS(10));
+        ok = cp_tca_read_reg(CP_TCA_ROW_STATUS, &rows);
+        held = ok && !(rows & CP_TCA_ESC_BIT);
+    }
+
+    while (restore_count > 0) {
+        --restore_count;
+        if (!cp_tca_write_reg(scan[restore_count].reg, scan[restore_count].saved_value)) {
+            ok = false;
+        }
+    }
     gpio_reset_pin(CP_I2C_SDA);
     gpio_reset_pin(CP_I2C_SCL);
-    return held;
+    if (!ok) {
+        ESP_LOGW("cardputer_boot", "TCA8418 Esc scan failed");
+    }
+    return ok && held;
+}
+
+static inline esp_err_t cp_adv_enter_launcher(void) {
+    const char *tag = "cardputer_boot";
+    char saved[17] = {};
+    esp_err_t read = eh_nvs_get_str(EH_KEY_LSLOT, saved, sizeof(saved));
+    bool prefer_b = read == ESP_OK && strcmp(saved, "launcher_b") == 0;
+    ESP_LOGI(tag, "Launcher slot record: %s",
+             read == ESP_OK && (prefer_b || strcmp(saved, "launcher_a") == 0)
+                 ? saved : esp_err_to_name(read == ESP_OK ? ESP_ERR_INVALID_STATE : read));
+
+    esp_err_t err = eh_nvs_set_u8(EH_KEY_HOLD, 1);
+    if (err != ESP_OK) {
+        ESP_LOGE(tag, "Cannot set launcher hold flag: %s", esp_err_to_name(err));
+        return err;
+    }
+    for (unsigned i = 0; i < 2; ++i) {
+        bool use_b = (i == 0) == prefer_b;
+        const char *label = use_b ? "launcher_b" : "launcher_a";
+        const esp_partition_t *slot = esp_partition_find_first(
+            ESP_PARTITION_TYPE_APP, use_b ? ESP_PARTITION_SUBTYPE_APP_OTA_1 : ESP_PARTITION_SUBTYPE_APP_OTA_0, label);
+        if (!slot) {
+            ESP_LOGW(tag, "Launcher partition %s not found", label);
+            err = ESP_ERR_NOT_FOUND;
+            continue;
+        }
+        err = esp_ota_set_boot_partition(slot);
+        if (err == ESP_OK) {
+            ESP_LOGI(tag, "Selected %s at 0x%lx; restarting", label, (unsigned long)slot->address);
+            vTaskDelay(pdMS_TO_TICKS(200));
+            esp_restart();
+        }
+        ESP_LOGW(tag, "Cannot boot %s: %s", label, esp_err_to_name(err));
+        if (err != ESP_ERR_OTA_VALIDATE_FAILED) {
+            break;
+        }
+    }
+    esp_err_t clear = eh_nvs_erase(EH_KEY_HOLD);
+    if (clear != ESP_OK) {
+        ESP_LOGW(tag, "Cannot clear launcher hold flag: %s", esp_err_to_name(clear));
+    }
+    return err;
 }
 #endif
 
@@ -237,7 +313,7 @@ static inline bool cp_v1_is_esc_held(void) {
 /* Check the physical EspHub Bootloader recovery key at boot.
  * - Both Cardputer (BOARD_ID == 14) and Cardputer-Adv (BOARD_ID == 24):
  *   hold the top-left Esc ('`' / '~') key while powering on or pressing RST.
- * - Normal boots when Esc is not pressed return immediately (< 1 ms).
+ * - Normal boots skip the software debounce delay.
  * - If held for ~50 ms, initializes NVS and calls eh_enter_bootloader()
  *   to reboot straight into EspHub Bootloader mode (distinct from holding G0,
  *   which enters ESP32-S3 hardware ROM download mode).
@@ -262,9 +338,13 @@ static inline void cardputer_check_bootloader_button(void) {
         ESP_LOGE("cardputer_boot", "eh_nvs_init failed: %s", esp_err_to_name(err));
         return;
     }
+#if defined(BOARD_ID) && BOARD_ID == 24
+    err = cp_adv_enter_launcher();
+#else
     err = eh_enter_bootloader();
+#endif
     if (err != ESP_OK) {
-        ESP_LOGE("cardputer_boot", "eh_enter_bootloader failed: %s", esp_err_to_name(err));
+        ESP_LOGE("cardputer_boot", "Launcher switch failed: %s", esp_err_to_name(err));
     }
 }
 
