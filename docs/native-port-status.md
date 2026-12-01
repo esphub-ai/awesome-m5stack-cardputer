@@ -1,18 +1,39 @@
 # Cardputer ADV native migration status
 
-Source review and implementation date: 2026-12-01. Scope is the source-visible, non-Arduino candidates from the M5Burner audit, after Doom ADV was merged. Build verification is not hardware acceptance.
+Source review and implementation date: 2026-12-01. Scope is the full 325-entry M5Burner Cardputer ADV catalog audit (244 unique GitHub repositories) for source-visible, commercially redistributable, non-Arduino, non-MicroPython native ESP-IDF applications compatible with the repository's stock ESP-IDF v5.5.4 + EspHub SDK v9.1.0 8 MiB flash environment, after Doom ADV was merged. Build verification is not hardware acceptance.
 
 ## Integrated application sources
 
-| Project | Source integration | Important conditions |
-|---|---|---|
-| [M5Gemini](../projects/m5gemini/README.md) | Original native Gemini Live application, keyboard/audio/HAL | Own API key and supported model; original replacement alerts/art; concurrent streaming/SDK heap needs measurement |
-| [M5Tuna](../projects/m5tuna/README.md) | Original native tuner and real Q DSP implementation | ADV microphone/pitch accuracy and SDK coexistence need hardware validation |
-| [Plai](../projects/plai/README.md) | Original native Meshtastic/LoRa communicator | SX1262 LoRa CAP + microSD; replaced unverified stock media; radio region/operation unverified |
+| Project | Boards | License | Source integration | Important conditions |
+|---|---|---|---|---|
+| [BaitnSwitch](../projects/baitnswitch/README.md) | `cardputer-adv` | MIT | Original native Switch RCM USB-host payload injector | User-supplied payloads on microSD; USB-host OTG injection unverified on hardware |
+| [BreezyBox](../projects/breezybox/README.md) | `cardputer`, `cardputer-adv` | MIT (+ CC BY-SA 4.0 `ccleste`) | Original native Unix shell & VT with vi, wget, SSH, BLE keyboard, Lua, built-in apps | Mounts EspHub LittleFS `data` partition; owns on-demand Wi-Fi via `wifi` command |
+| [CARDSTICK AI](../projects/cardstick-ai/README.md) | `cardputer`, `cardputer-adv` | GPL-3.0 | Original native Gemini Live voice + keyboard text assistant (M5Gemini fork) | Own Gemini API key; original replacement UI icon & alerts; owns Wi-Fi/AP UI |
+| [M5Gemini](../projects/m5gemini/README.md) | `cardputer-adv` | GPL-3.0 | Original native Gemini Live application, keyboard/audio/HAL | Own API key and supported model; original replacement alerts/art; concurrent streaming/SDK heap needs measurement |
+| [M5MonsterC5 Companion](../projects/m5monsterc5/README.md) | `cardputer`, `cardputer-adv` | MIT | Original native companion UI for M5MonsterC5 ESP32-C5 add-on board (JanOS) | Requires external M5MonsterC5 hardware over Grove/UART; hardware behavior unverified |
+| [M5Tuna](../projects/m5tuna/README.md) | `cardputer-adv` | GPL-3.0 | Original native tuner and real Q DSP implementation | ADV microphone/pitch accuracy and SDK coexistence need hardware validation |
+| [Plai](../projects/plai/README.md) | `cardputer-adv` | GPL-3.0 | Original native Meshtastic/LoRa communicator | SX1262 LoRa CAP + microSD; replaced unverified stock media; radio region/operation unverified |
+| [SecTrustKey](../projects/sectrustkey/README.md) | `cardputer-adv` | AGPL-3.0 | Original native FIDO2, OpenPGP, PIV & TOTP hardware security key | Uses EspHub `data` partition fallback when `stk_store`/`fido_store` is absent; keeps Wi-Fi off except on-demand NTP; USB HID/CCID & button confirmation unverified on hardware |
+| [USB of Babel](../projects/babel-usb/README.md) | `cardputer-adv` | MIT | Original native infinite virtual MTP USB drive & interactive path lookup | USB MTP host enumeration and IMU/display behavior unverified on hardware |
 
-All three build as native ESP-IDF applications with SDK v9.1.0. They keep Esc recovery, actual-device-table App OTA and shared NVS; no prefix migration, Arduino fallback or fake substitute application is added. Their real project IDs are registered as private integration drafts. Source pins, licenses, media provenance and verification boundaries are in each project directory.
+All nine build as native ESP-IDF applications with stock ESP-IDF v5.5.4 and EspHub SDK v9.1.0 without PSRAM. They keep Esc bootloader recovery, actual-device-table App OTA, and shared NVS (no automatic `nvs_flash_erase()`); no prefix migration, Arduino fallback, or fake substitute application is added. Their real project IDs are registered as private integration drafts. Source pins, licenses, media provenance, and verification boundaries are in each project directory.
 
-Official UserDemo and Xiaozhi already have integrations here and are not duplicated. Arduino projects remain outside this migration policy. MicroPython Shell migration was explicitly cancelled by the owner; its source integration and private EspHub draft were removed.
+## Full M5Burner Cardputer ADV catalog audit (325 entries / 244 repos)
+
+- **Already integrated prior to this batch**: `m5stack/M5Cardputer-UserDemo` (`factory-demo`, `userdemo-plus`), `78/xiaozhi-esp32` (`xiaozhi`, `xiaozhi-cardputer`, `xiaozhi-adv-car`), `slowlane112/Cardputer_8_Bit_Tape_Loader` (`tape-loader`), `zspuspoki/CardPuterAdvancedDoom` (`doom-adv`, PR #9).
+- **Outside native ESP-IDF scope**: 172 Arduino / PlatformIO-Arduino repositories, 24 binary/README-only repositories, 6 Python/MicroPython-only repositories, 1 Rust repository (`TacoDelPaco/stickzero`), 3 unavailable/404 repositories.
+- **Native ESP-IDF / hybrid repositories explicitly excluded (verified reasons)**:
+  - `BeanPieChen/MicroPythonShell`: MicroPython runtime explicitly cancelled by the owner; its source integration and private EspHub draft were removed.
+  - `indecenti/NucleoOs`: PolyForm Noncommercial License 1.0.0 (non-commercial restriction).
+  - `jblanked/Picoware`: Cardputer port targets MicroPython (`src/MicroPython/Cardputer`), not native ESP-IDF.
+  - `engneer-hamachan/area512`: FemtoRuby + MicroPython OS requiring custom `bootloader_components` and a 6 MiB factory partition.
+  - `therezor/cardputer-ai`: Bundles a 5.7 MB model trained on CC BY-NC-SA 4.0 (DailyDialog) and CC BY-NC 3.0 (SciQ) datasets (non-commercial restriction noted in upstream `NOTICE.md`) and exceeds the EspHub app slot alongside A/B Launchers.
+  - `therezor/pocket-notes`: Bundles a 6.18 MB TinyDecide `model.bin` (~6.4 MiB total with app), exceeding total remaining flash on 8 MiB Cardputer ADV after EspHub's 2 MiB A/B Launchers.
+  - `therezor/pocket-apocalypse`: 5.8 MB Doom II mod (Scythe + Ashes 2063) with non-redistributable WAD assets; `doom-adv` already provides the clean GPL engine.
+  - `facebookincubator/muse-gadget-sdk`: Strictly requires ESP-IDF v6.0.3 (`mbedtls/private/gcm.h`, `psa_crypto_driver_esp_ecdsa.h`, IDF 6.0 `ble_coex.c`), incompatible with the repository CI's fixed `espressif/idf:v5.5.4`.
+  - `wisnc/crub`: Custom bootloader/launcher (`bootloader_components`) with no license.
+  - `Eun0us/Shell-ESP32`: Generic UART ESP32 shell without Cardputer display/keyboard drivers and no license.
+  - `0xhalloween/Flipper-Zero-ESP32-ADV` & `ElicoftZ/Flipper-Zero-meets-M5Stack-Cardputer`: Unresolved ESP32/ADV contribution permission gap (and ElicoftZ additionally patches closed-source `libnet80211.a`). Detailed below.
 
 ## Flipper ADV: buildable prototype, not a distributable project yet
 

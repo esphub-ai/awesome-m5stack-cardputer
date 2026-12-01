@@ -1,0 +1,14 @@
+diff --git a/firmware/src/app.c b/firmware/src/app.c
+index 1d8caea..d936a61 100644
+--- a/firmware/src/app.c
++++ b/firmware/src/app.c
+@@ -59,8 +59,7 @@ void app_load_settings(void)
+ {
+     esp_err_t err = nvs_flash_init();
+     if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+-        nvs_flash_erase();
+-        err = nvs_flash_init();
++        ESP_LOGW(TAG, "NVS init returned %s; preserving shared EspHub NVS", esp_err_to_name(err));
+     }
+     nvs_handle_t h;
+     if (err == ESP_OK && nvs_open("babel", NVS_READONLY, &h) == ESP_OK) {

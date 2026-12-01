@@ -1,0 +1,139 @@
+diff --git a/main/settings/settings.cpp b/main/settings/settings.cpp
+index febbbb7..3a4dddd 100644
+--- a/main/settings/settings.cpp
++++ b/main/settings/settings.cpp
+@@ -446,10 +446,7 @@ namespace SETTINGS
+             esp_err_t err = nvs_flash_init_partition(*p);
+             if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND)
+             {
+-                ESP_LOGW(TAG, "NVS partition '%s' truncated or new version, erasing...", *p);
+-                err = nvs_flash_erase_partition(*p);
+-                if (err == ESP_OK)
+-                    err = nvs_flash_init_partition(*p);
++                ESP_LOGW(TAG, "NVS partition '%s' needs recovery; refusing to erase shared EspHub NVS", *p);
+             }
+             if (err == ESP_OK)
+             {
+diff --git a/main/hal/wifi/wifi.cpp b/main/hal/wifi/wifi.cpp
+index 9c4db2f..b4b84f3 100644
+--- a/main/hal/wifi/wifi.cpp
++++ b/main/hal/wifi/wifi.cpp
+@@ -161,7 +161,7 @@ namespace HAL
+ 
+         // Create default event loop if not already created
+         err = esp_event_loop_create_default();
+-        if (err != ESP_OK)
++        if (err != ESP_OK && err != ESP_ERR_INVALID_STATE)
+         {
+             ESP_LOGE(TAG, "Failed to create default event loop: %s", esp_err_to_name(err));
+             return false;
+@@ -377,7 +377,8 @@ namespace HAL
+         }
+         esp_netif_destroy_default_wifi(_sta_netif);
+         _sta_netif = nullptr;
+-        err = esp_event_loop_delete_default();
++        // EspHub owns the shared default event loop.
++        err = ESP_OK;
+         if (err != ESP_OK)
+         {
+             ESP_LOGE(TAG, "Failed to delete default event loop: %s", esp_err_to_name(err));
+@@ -537,7 +538,7 @@ namespace HAL
+ 
+             // Create default event loop
+             err = esp_event_loop_create_default();
+-            if (err != ESP_OK)
++            if (err != ESP_OK && err != ESP_ERR_INVALID_STATE)
+             {
+                 ESP_LOGE(TAG, "Failed to create default event loop: %s", esp_err_to_name(err));
+                 return networks;
+@@ -663,7 +664,7 @@ namespace HAL
+             esp_wifi_stop();
+             esp_wifi_deinit();
+             esp_netif_destroy_default_wifi(temp_sta_netif);
+-            esp_event_loop_delete_default();
++            // Keep EspHub shared default event loop alive.
+         }
+ 
+         return networks;
+@@ -680,7 +681,8 @@ namespace HAL
+         if (_initialized)
+             deinit();
+ 
+-        if (esp_netif_init() != ESP_OK || esp_event_loop_create_default() != ESP_OK)
++        esp_err_t ev_err = esp_event_loop_create_default();
++        if (esp_netif_init() != ESP_OK || (ev_err != ESP_OK && ev_err != ESP_ERR_INVALID_STATE))
+         {
+             ESP_LOGE(TAG, "Failed to initialize TCP/IP for access point");
+             return false;
+@@ -718,7 +720,7 @@ namespace HAL
+             esp_netif_destroy_default_wifi(_sta_netif);
+             _ap_netif = nullptr;
+             _sta_netif = nullptr;
+-            esp_event_loop_delete_default();
++            // Keep EspHub shared default event loop alive.
+             return false;
+         }
+ 
+@@ -739,7 +741,7 @@ namespace HAL
+         esp_netif_destroy_default_wifi(_sta_netif);
+         _ap_netif = nullptr;
+         _sta_netif = nullptr;
+-        esp_event_loop_delete_default();
++        // Keep EspHub shared default event loop alive.
+         _ap_active = false;
+         ESP_LOGI(TAG, "Access point stopped");
+     }
+diff --git a/main/app/s2s_client.cpp b/main/app/s2s_client.cpp
+index 527acc0..f4227fb 100644
+--- a/main/app/s2s_client.cpp
++++ b/main/app/s2s_client.cpp
+@@ -1,3 +1,4 @@
++#include "esp_crt_bundle.h"
+ #include "s2s_client.h"
+ #include "audio_buffer.h"
+ #include "esp_websocket_client.h"
+@@ -1161,6 +1162,7 @@ bool s2s_start(HAL::Hal* hal,
+ 
+         esp_websocket_client_config_t ws_cfg = {};
+         ws_cfg.uri = url.c_str();
++        ws_cfg.crt_bundle_attach = esp_crt_bundle_attach;
+         ws_cfg.task_prio = 5;
+         ws_cfg.buffer_size = WS_BUFFER_SIZE;
+         ws_cfg.reconnect_timeout_ms = 0; // we handle reconnection ourselves
+diff --git a/main/app/gemini_app.cpp b/main/app/gemini_app.cpp
+index fa35799..ea7f18e 100644
+--- a/main/app/gemini_app.cpp
++++ b/main/app/gemini_app.cpp
+@@ -12,8 +12,7 @@
+ #include <vector>
+ #include <climits>
+ #include "assets/g_fonts.hpp"
+-#include "assets/gemini_icon.h"
+-#include "assets/qr_gemini.h"
++#include "m5gemini_ui_icon.h"
+ #include "assets/anm_disconnected.h"
+ #include "assets/anm_wifi.h"
+ #include "assets/anm_internet.h"
+@@ -981,7 +980,7 @@ bool GeminiApp::drawMainScreen()
+     int lineHeight = _hal->canvas()->fontHeight(FONT_16);
+     _hal->canvas()->drawCenterString(HOME_TITLE, _hal->canvas()->width() / 2, offestY);
+     offestY += lineHeight * 2;
+-    _hal->canvas()->pushImage((_hal->canvas()->width() - 64) / 2, offestY, 64, 64, image_data_gemini_icon, TFT_BLACK);
++    _hal->canvas()->pushImage((_hal->canvas()->width() - 64) / 2, offestY, 64, 64, image_data_m5gemini_ui_icon, TFT_BLACK);
+ 
+     _hal->canvas()->pushImage((_hal->canvas()->width() - 64) / 2 - 50 - 8, offestY + 7, 50, 50, image_data_mic, TFT_BLACK);
+     _hal->canvas()->pushImage((_hal->canvas()->width() - 64) / 2 + 64 + 8, offestY + 7, 50, 50, image_data_playing3, TFT_BLACK);
+@@ -1377,10 +1376,11 @@ bool GeminiApp::drawGeminiQRScreen()
+     _hal->canvas()->setTextColor(THEME_COLOR_TITLE);
+     int center_x = qr_gemini_text_x(_hal->canvas());
+ #else
+-    _hal->canvas()->pushImage(0, 0, 135, 135, image_data_qr_gemini);
++    // Replaced logo-bearing QR bitmap with plain text instructions.
+     _hal->canvas()->setFont(FONT_16);
+     _hal->canvas()->setTextColor(THEME_COLOR_TITLE);
+-    int center_x = _hal->canvas()->height() + (_hal->canvas()->width() - _hal->canvas()->height()) / 2;
++    int center_x = _hal->canvas()->width() / 2;
++    _hal->canvas()->drawCenterString("aistudio.google.com/apikey", center_x, 12);
+ #endif
+     _hal->canvas()->drawCenterString("Gemini", center_x, _hal->canvas()->height() / 2 - _hal->canvas()->fontWidth());
+     _hal->canvas()->setTextColor(TFT_LIGHTGREY);

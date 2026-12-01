@@ -1,0 +1,4 @@
+dependencies:
+  espressif/qrcode: "^0.1.0"
+  m5monsterc5_native:
+    path: "${EH_PROJECT_DIR}/m5monsterc5_native"

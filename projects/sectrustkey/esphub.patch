@@ -1,0 +1,344 @@
+diff --git a/platform/src/main.c b/platform/src/main.c
+index 859ea1a..ffcd77d 100644
+--- a/platform/src/main.c
++++ b/platform/src/main.c
+@@ -151,7 +151,7 @@ extern const uint8_t desc_config[];
+ extern char *string_desc_arr[];
+ extern char *string_desc_itf[];
+ TaskHandle_t hcore0 = NULL, hcore1 = NULL;
+-int app_main(void) {
++int sectrustkey_native_main(void) {
+ #else
+ int main(void) {
+ #endif
+diff --git a/apps/fido/CMakeLists.txt b/apps/fido/CMakeLists.txt
+index 5715c7a..3490c7d 100644
+--- a/apps/fido/CMakeLists.txt
++++ b/apps/fido/CMakeLists.txt
+@@ -1,6 +1,6 @@
+ idf_component_register(
+     SRCS ${SOURCES}
+     INCLUDE_DIRS . .. ../../board ../openpgp ../piv
+-    REQUIRES esp_tinyusb mbedtls efuse platform board
++    REQUIRES esp_tinyusb mbedtls efuse platform board tinycbor
+ )
+ idf_component_set_property(${COMPONENT_NAME} WHOLE_ARCHIVE ON)
+diff --git a/board/flash_layout.h b/board/flash_layout.h
+index c6557d0..5d0b725 100644
+--- a/board/flash_layout.h
++++ b/board/flash_layout.h
+@@ -25,12 +25,15 @@
+ #define CF_STK_PART_TYPE 0x01u
+ #define CF_STK_PART_SUBTYPE 0x82u
+ #define CF_STK_PART_LABEL "stk_store"
++#define CF_ESPHUB_PART_LABEL "data"
++#define CF_ESPHUB_PART_SUBTYPE 0x83u
+ #define CF_STK_PAD_SIZE 0x1000u
+ #define CF_STK_PART_SIZE (CF_STK_PAD_SIZE + CF_FIDO_STORE_SIZE)
+ 
+ typedef enum {
+     CF_STORE_FIXED = 0,    /* fido_store, type 0x40: full-flash installs up to v1.0 */
+-    CF_STORE_INSTALLER = 1 /* stk_store, data/SPIFFS with an installer pad */
++    CF_STORE_INSTALLER = 1,/* stk_store, data/SPIFFS with an installer pad */
++    CF_STORE_ESPHUB = 2    /* data, data/LittleFS fallback on EspHub partition table */
+ } cf_store_kind;
+ 
+ #ifdef __cplusplus
+diff --git a/board/flash_layout.c b/board/flash_layout.c
+index 36ff0c2..6a94103 100644
+--- a/board/flash_layout.c
++++ b/board/flash_layout.c
+@@ -35,6 +35,7 @@ cf_layout_status cf_flash_layout_validate(const cf_partition_desc *partitions,
+ 
+     size_t fixed_index = count;
+     size_t installer_index = count;
++    size_t esphub_index = count;
+     for (size_t i = 0; i < count; ++i) {
+         if (!label_terminated(partitions[i].label)) {
+             return CF_LAYOUT_INVALID_ARGUMENT;
+@@ -55,6 +56,8 @@ cf_layout_status cf_flash_layout_validate(const cf_partition_desc *partitions,
+             fixed_index = i;
+         } else if (strcmp(partitions[i].label, CF_STK_PART_LABEL) == 0) {
+             installer_index = i;
++        } else if (strcmp(partitions[i].label, CF_ESPHUB_PART_LABEL) == 0) {
++            esphub_index = i;
+         }
+     }
+ 
+@@ -67,6 +70,9 @@ cf_layout_status cf_flash_layout_validate(const cf_partition_desc *partitions,
+     } else if (installer_index != count) {
+         store_index = installer_index;
+         kind = CF_STORE_INSTALLER;
++    } else if (esphub_index != count) {
++        store_index = esphub_index;
++        kind = CF_STORE_ESPHUB;
+     } else {
+         return CF_LAYOUT_MISSING;
+     }
+@@ -80,6 +86,14 @@ cf_layout_status cf_flash_layout_validate(const cf_partition_desc *partitions,
+         if (store->size != CF_FIDO_STORE_SIZE) {
+             return CF_LAYOUT_WRONG_SIZE;
+         }
++    } else if (kind == CF_STORE_ESPHUB) {
++        if (store->type != CF_STK_PART_TYPE ||
++            (store->subtype != CF_ESPHUB_PART_SUBTYPE && store->subtype != CF_STK_PART_SUBTYPE)) {
++            return CF_LAYOUT_WRONG_TYPE;
++        }
++        if (store->size < CF_STK_PART_SIZE) {
++            return CF_LAYOUT_WRONG_SIZE;
++        }
+     } else {
+         if (store->type != CF_STK_PART_TYPE ||
+             store->subtype != CF_STK_PART_SUBTYPE) {
+@@ -112,7 +126,7 @@ cf_layout_status cf_flash_layout_validate(const cf_partition_desc *partitions,
+     out->flash_size = flash_size;
+     out->partition_offset = store->offset;
+     out->store_offset =
+-        store->offset + (kind == CF_STORE_INSTALLER ? CF_STK_PAD_SIZE : 0u);
++        store->offset + (kind != CF_STORE_FIXED ? CF_STK_PAD_SIZE : 0u);
+     out->kind = kind;
+     return CF_LAYOUT_OK;
+ }
+diff --git a/board/key_store_esp32.c b/board/key_store_esp32.c
+index de18971..e303d12 100644
+--- a/board/key_store_esp32.c
++++ b/board/key_store_esp32.c
+@@ -121,11 +121,23 @@ static esp_partition_t store_view;
+ 
+ /* After validate_partition_table(): the view of the partition it selected, or NULL. */
+ static const esp_partition_t *open_store_view(void) {
+-    const int fixed = fido_layout.kind == CF_STORE_FIXED;
+-    const esp_partition_t *partition = esp_partition_find_first(
+-        (esp_partition_type_t)(fixed ? CF_FIDO_PART_TYPE : CF_STK_PART_TYPE),
+-        (esp_partition_subtype_t)(fixed ? CF_FIDO_PART_SUBTYPE : CF_STK_PART_SUBTYPE),
+-        fixed ? CF_FIDO_PART_LABEL : CF_STK_PART_LABEL);
++    const esp_partition_t *partition = NULL;
++    if (fido_layout.kind == CF_STORE_FIXED) {
++        partition = esp_partition_find_first(
++            (esp_partition_type_t)CF_FIDO_PART_TYPE,
++            (esp_partition_subtype_t)CF_FIDO_PART_SUBTYPE,
++            CF_FIDO_PART_LABEL);
++    } else if (fido_layout.kind == CF_STORE_ESPHUB) {
++        partition = esp_partition_find_first(
++            (esp_partition_type_t)CF_STK_PART_TYPE,
++            ESP_PARTITION_SUBTYPE_ANY,
++            CF_ESPHUB_PART_LABEL);
++    } else {
++        partition = esp_partition_find_first(
++            (esp_partition_type_t)CF_STK_PART_TYPE,
++            (esp_partition_subtype_t)CF_STK_PART_SUBTYPE,
++            CF_STK_PART_LABEL);
++    }
+     if (partition == NULL || partition->address != fido_layout.partition_offset) {
+         return NULL;
+     }
+diff --git a/platform/config/mbedtls_config.h b/platform/config/mbedtls_config.h
+index f7e027a..682c8e8 100644
+--- a/platform/config/mbedtls_config.h
++++ b/platform/config/mbedtls_config.h
+@@ -1036,7 +1036,7 @@
+  *
+  * Uncomment this macro to disable the built-in platform entropy functions.
+  */
+-//#define MBEDTLS_NO_PLATFORM_ENTROPY
++#define MBEDTLS_NO_PLATFORM_ENTROPY
+ 
+ /**
+  * \def MBEDTLS_ENTROPY_FORCE_SHA256
+@@ -1126,7 +1126,7 @@
+  *
+  * Comment this macro to disable support for external private RSA keys.
+  */
+-//#define MBEDTLS_PK_RSA_ALT_SUPPORT
++#define MBEDTLS_PK_RSA_ALT_SUPPORT
+ 
+ /**
+  * \def MBEDTLS_PKCS1_V15
+@@ -1430,7 +1430,7 @@
+  *
+  * Comment this macro to disable support for Extended Master Secret.
+  */
+-//#define MBEDTLS_SSL_EXTENDED_MASTER_SECRET
++#define MBEDTLS_SSL_EXTENDED_MASTER_SECRET
+ 
+ /**
+  * \def MBEDTLS_SSL_KEEP_PEER_CERTIFICATE
+@@ -1454,7 +1454,7 @@
+  * Comment this macro to disable storing the peer's certificate
+  * after the handshake.
+  */
+-//#define MBEDTLS_SSL_KEEP_PEER_CERTIFICATE
++#define MBEDTLS_SSL_KEEP_PEER_CERTIFICATE
+ 
+ /**
+  * \def MBEDTLS_SSL_RENEGOTIATION
+@@ -1476,7 +1476,7 @@
+  *          configuration of this extension).
+  *
+  */
+-//#define MBEDTLS_SSL_RENEGOTIATION
++#define MBEDTLS_SSL_RENEGOTIATION
+ 
+ /**
+  * \def MBEDTLS_SSL_MAX_FRAGMENT_LENGTH
+@@ -1497,7 +1497,7 @@
+  *
+  * Comment this macro to disable support for TLS 1.2 / DTLS 1.2
+  */
+-//#define MBEDTLS_SSL_PROTO_TLS1_2
++#define MBEDTLS_SSL_PROTO_TLS1_2
+ 
+ /**
+  * \def MBEDTLS_SSL_PROTO_TLS1_3
+@@ -1564,7 +1564,7 @@
+  *
+  * Comment this macro to disable support for ALPN.
+  */
+-//#define MBEDTLS_SSL_ALPN
++#define MBEDTLS_SSL_ALPN
+ 
+ /**
+  * \def MBEDTLS_SSL_DTLS_ANTI_REPLAY
+@@ -1658,7 +1658,7 @@
+  *
+  * Comment this macro to disable support for SSL session tickets
+  */
+-//#define MBEDTLS_SSL_SESSION_TICKETS
++#define MBEDTLS_SSL_SESSION_TICKETS
+ 
+ /**
+  * \def MBEDTLS_SSL_SERVER_NAME_INDICATION
+@@ -1669,7 +1669,7 @@
+  *
+  * Comment this macro to disable support for server name indication in SSL
+  */
+-//#define MBEDTLS_SSL_SERVER_NAME_INDICATION
++#define MBEDTLS_SSL_SERVER_NAME_INDICATION
+ 
+ /**
+  * \def MBEDTLS_SSL_VARIABLE_BUFFER_LENGTH
+@@ -2215,9 +2215,7 @@
+  *
+  * This module provides the CTR_DRBG AES random number generator.
+  */
+-#ifdef ENABLE_EMULATION
+ #define MBEDTLS_CTR_DRBG_C
+-#endif
+ 
+ /**
+  * \def MBEDTLS_DEBUG_C
+@@ -2352,9 +2350,7 @@
+  *
+  * This module provides a generic entropy pool
+  */
+-#ifdef ENABLE_EMULATION
+ #define MBEDTLS_ENTROPY_C
+-#endif
+ 
+ /**
+  * \def MBEDTLS_ERROR_C
+@@ -3011,7 +3007,7 @@
+  *
+  * This module is required for SSL/TLS client support.
+  */
+-//#define MBEDTLS_SSL_CLI_C
++#define MBEDTLS_SSL_CLI_C
+ 
+ /**
+  * \def MBEDTLS_SSL_SRV_C
+@@ -3041,7 +3037,7 @@
+  *
+  * This module is required for SSL/TLS.
+  */
+-//#define MBEDTLS_SSL_TLS_C
++#define MBEDTLS_SSL_TLS_C
+ 
+ /**
+  * \def MBEDTLS_THREADING_C
+diff --git a/platform/platform_import.cmake b/platform/platform_import.cmake
+index edd5a37..a1e9d30 100644
+--- a/platform/platform_import.cmake
++++ b/platform/platform_import.cmake
+@@ -15,8 +15,8 @@
+ # along with this program. If not, see <http://www.gnu.org/licenses/>.
+ #
+ 
+-include(platform/cmake/version.cmake OPTIONAL)
+-include(platform/cmake/options.cmake OPTIONAL)
++include(${CMAKE_CURRENT_LIST_DIR}/cmake/version.cmake OPTIONAL)
++include(${CMAKE_CURRENT_LIST_DIR}/cmake/options.cmake OPTIONAL)
+ 
+ option(VIDPID "Set specific VID/PID from a known platform {NitroHSM, NitroFIDO2, NitroStart, NitroPro, Nitro3, Yubikey5, YubikeyNeo, YubiHSM, Gnuk, GnuPG}" "None")
+ 
+@@ -70,23 +70,21 @@ if(ESP_PLATFORM)
+     if(NOT DEFINED SDKCONFIG_DEFAULTS AND NOT DEFINED ENV{SDKCONFIG_DEFAULTS})
+         set(SDKCONFIG_DEFAULTS "platform/config/esp32/sdkconfig.defaults")
+     endif()
+-    set(EXTRA_COMPONENT_DIRS
+-        apps/${STK_COMPONENTS}
+-        platform/config/esp32/components/mbedtls
+-        platform/config/esp32/components/platform
++    list(APPEND EXTRA_COMPONENT_DIRS
++        "${CMAKE_CURRENT_LIST_DIR}/../apps/${STK_COMPONENTS}"
++        "${CMAKE_CURRENT_LIST_DIR}/config/esp32/components/mbedtls"
++        "${CMAKE_CURRENT_LIST_DIR}/config/esp32/components/platform"
+     )
+-    set(COMPONENTS ${STK_COMPONENTS} platform)
+     if (USB_ITF_HID)
+         list(APPEND EXTRA_COMPONENT_DIRS
+-            platform/config/esp32/components/tinycbor
++            "${CMAKE_CURRENT_LIST_DIR}/config/esp32/components/tinycbor"
+         )
+-        list(APPEND COMPONENTS tinycbor)
+     endif()
+     if(ENABLE_PQC)
+         list(APPEND EXTRA_COMPONENT_DIRS
+-            platform/config/esp32/components/mlkem512
+-            platform/config/esp32/components/mlkem768
+-            platform/config/esp32/components/mlkem1024
++            "${CMAKE_CURRENT_LIST_DIR}/config/esp32/components/mlkem512"
++            "${CMAKE_CURRENT_LIST_DIR}/config/esp32/components/mlkem768"
++            "${CMAKE_CURRENT_LIST_DIR}/config/esp32/components/mlkem1024"
+         )
+     endif()
+ endif()
+@@ -204,6 +202,16 @@ set(MBEDTLS_SOURCES
+     ${CMAKE_CURRENT_LIST_DIR}/third-party/mbedtls/library/pkparse.c
+     ${CMAKE_CURRENT_LIST_DIR}/third-party/mbedtls/library/pk_ecc.c
+     ${CMAKE_CURRENT_LIST_DIR}/third-party/mbedtls/library/pkcs12.c
++    ${CMAKE_CURRENT_LIST_DIR}/third-party/mbedtls/library/ctr_drbg.c
++    ${CMAKE_CURRENT_LIST_DIR}/third-party/mbedtls/library/entropy.c
++    ${CMAKE_CURRENT_LIST_DIR}/third-party/mbedtls/library/entropy_poll.c
++    ${CMAKE_CURRENT_LIST_DIR}/third-party/mbedtls/library/dhm.c
++    ${CMAKE_CURRENT_LIST_DIR}/third-party/mbedtls/library/platform.c
++    ${CMAKE_CURRENT_LIST_DIR}/third-party/mbedtls/library/ssl_ciphersuites.c
++    ${CMAKE_CURRENT_LIST_DIR}/third-party/mbedtls/library/ssl_client.c
++    ${CMAKE_CURRENT_LIST_DIR}/third-party/mbedtls/library/ssl_msg.c
++    ${CMAKE_CURRENT_LIST_DIR}/third-party/mbedtls/library/ssl_tls.c
++    ${CMAKE_CURRENT_LIST_DIR}/third-party/mbedtls/library/ssl_tls12_client.c
+ )
+ 
+ if(ENABLE_EDDSA)
+diff --git a/platform/config/esp32/components/mbedtls/CMakeLists.txt b/platform/config/esp32/components/mbedtls/CMakeLists.txt
+index 138eb07..7329051 100644
+--- a/platform/config/esp32/components/mbedtls/CMakeLists.txt
++++ b/platform/config/esp32/components/mbedtls/CMakeLists.txt
+@@ -11,6 +11,7 @@ set(STK_MBEDTLS_PORT_SOURCES
+     ${STK_MBEDTLS_PORT_DIR}/esp_mem.c
+     ${STK_MBEDTLS_PORT_DIR}/esp_platform_time.c
+     ${STK_MBEDTLS_PORT_DIR}/esp_timing.c
++    ${STK_MBEDTLS_PORT_DIR}/net_sockets.c
+ )
+ 
+ if(CONFIG_MBEDTLS_ROM_MD5)
+@@ -98,8 +99,8 @@ endif()
+ 
+ idf_component_register(
+     SRCS ${MBEDTLS_SOURCES} ${STK_MBEDTLS_PORT_SOURCES}
+-    INCLUDE_DIRS ${STK_MBEDTLS_PORT_INCLUDE_DIRS} ${STK_MBEDTLS_DIR}/include
+-    PRIV_REQUIRES soc esp_hw_support esp_pm esp_security esp_mm
++    INCLUDE_DIRS ${STK_MBEDTLS_PORT_INCLUDE_DIRS} ${STK_MBEDTLS_DIR}/include ${STK_MBEDTLS_DIR}/library
++    PRIV_REQUIRES soc esp_hw_support esp_pm esp_security esp_mm lwip
+     KCONFIG "$ENV{IDF_PATH}/components/mbedtls/Kconfig"
+ )
+ 

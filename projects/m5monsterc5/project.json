@@ -1,0 +1,15 @@
+{
+  "id": "8b9246cb-53bc-48ad-b7e7-82c6305d4e79",
+  "name": "M5MonsterC5 Companion",
+  "description": "Native ESP-IDF companion UI for the M5MonsterC5 ESP32-C5 add-on board (JanOS) on Cardputer and Cardputer ADV. Hold Esc at startup for EspHub Bootloader. Requires external M5MonsterC5 hardware; hardware behavior not yet verified.",
+  "boards": [
+    "m5stack/cardputer",
+    "m5stack/cardputer-adv"
+  ],
+  "upstream": "https://github.com/C5Lab/M5MonsterC5-CardputerADV/tree/e2a1f370689bdac30e5973edfd668cb8c9c205ca",
+  "tags": [
+    "rf",
+    "companion",
+    "native"
+  ]
+}

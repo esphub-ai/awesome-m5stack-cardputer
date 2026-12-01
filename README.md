@@ -13,12 +13,18 @@ EspHub projects and firmware examples for the **M5Stack Cardputer** series (`m5s
 
 | Slug | Name | Boards | EspHub Project ID |
 |---|---|---|---|
+| `babel-usb` | [USB of Babel virtual MTP drive](projects/babel-usb/README.md) | `m5stack/cardputer-adv` | `3a7b00de-39fd-45b1-b644-e25f986b9d77` |
+| `baitnswitch` | [BaitnSwitch RCM payload injector](projects/baitnswitch/README.md) | `m5stack/cardputer-adv` | `7d8c2891-cbfb-47e1-8fa6-f45db3dc194f` |
+| `breezybox` | [BreezyBox Unix-style shell](projects/breezybox/README.md) | `m5stack/cardputer`, `m5stack/cardputer-adv` | `e4d80e6b-e999-4ffe-8c93-9f2c54eef6f0` |
+| `cardstick-ai` | [CARDSTICK AI voice & text assistant (own API key)](projects/cardstick-ai/README.md) | `m5stack/cardputer`, `m5stack/cardputer-adv` | `a289eb0e-9c9c-495e-8100-430e7d9e2cea` |
 | `doom-adv` | [Doom ADV (bring your own converted IWAD)](projects/doom-adv/README.md) | `m5stack/cardputer-adv` | `b21050c8-3a40-492a-8bd3-84df3aa906bb` |
 | `factory-demo` | Cardputer-Adv Factory Demo | `m5stack/cardputer-adv` | `2ee57a62-f7c0-4a27-88ef-1b516c2c3a4e` |
 | `m5gemini` | [M5Gemini Live voice assistant (own API key)](projects/m5gemini/README.md) | `m5stack/cardputer-adv` | `c8553cc5-8db8-46b7-a12f-24de739d1685` |
+| `m5monsterc5` | [M5MonsterC5 Companion (JanOS UI)](projects/m5monsterc5/README.md) | `m5stack/cardputer`, `m5stack/cardputer-adv` | `8b9246cb-53bc-48ad-b7e7-82c6305d4e79` |
 | `m5tuna` | [M5Tuna chromatic tuner](projects/m5tuna/README.md) | `m5stack/cardputer-adv` | `4b54025e-4367-429b-893d-8694b409c2d4` |
 | `plai` | [Plai LoRa messenger (SX1262 CAP + microSD)](projects/plai/README.md) | `m5stack/cardputer-adv` | `030935f4-7a58-4e53-a42c-eeb8aaa5f977` |
 | `ruview-csi` | RuView Wi-Fi CSI Node | `m5stack/cardputer`, `m5stack/cardputer-adv` | `cb4b9518-4499-47bb-b5c4-ca9911f432a1` |
+| `sectrustkey` | [SecTrustKey FIDO2/OpenPGP/PIV/TOTP security key](projects/sectrustkey/README.md) | `m5stack/cardputer-adv` | `f8752dfe-776f-4dd5-8ef0-a5c07034dc17` |
 | `sky-rf-deck` | Cardputer-Adv Sky & RF Deck | `m5stack/cardputer-adv` | `ec3a0276-81d6-4742-95f2-d55685e0061f` |
 | `tape-loader` | Cardputer 8-Bit Tape Loader | `m5stack/cardputer`, `m5stack/cardputer-adv` | `dbb0e03f-d6fe-4e06-86dc-a77bb761c3cf` |
 | `userdemo-plus` | Cardputer-Adv UserDemo Plus | `m5stack/cardputer-adv` | `72e30690-66ae-48e8-be21-1cd6d1cfded5` |
@@ -58,20 +64,27 @@ The repository's MIT license covers its original integration code, not all fetch
 applications or game data. See [Doom ADV's notices](projects/doom-adv/THIRD_PARTY_NOTICES.md)
 for the GPL engine and separate asset requirements. Doom ADV does **not** bundle a WAD.
 The native [M5Gemini](projects/m5gemini/THIRD_PARTY_NOTICES.md),
-[M5Tuna](projects/m5tuna/THIRD_PARTY_NOTICES.md) and
-[Plai](projects/plai/THIRD_PARTY_NOTICES.md) integrations preserve their respective
-GPL grants and dependency notices. Plai's unverified stock media and M5Gemini's
-reused alert samples/product artwork are replaced with original integration assets.
-Build success is not hardware, radio or live voice-service acceptance; each project's
+[M5Tuna](projects/m5tuna/THIRD_PARTY_NOTICES.md),
+[Plai](projects/plai/THIRD_PARTY_NOTICES.md),
+[CARDSTICK AI](projects/cardstick-ai/THIRD_PARTY_NOTICES.md),
+[SecTrustKey](projects/sectrustkey/THIRD_PARTY_NOTICES.md),
+[BreezyBox](projects/breezybox/THIRD_PARTY_NOTICES.md),
+[BaitnSwitch](projects/baitnswitch/THIRD_PARTY_NOTICES.md),
+[M5MonsterC5 Companion](projects/m5monsterc5/THIRD_PARTY_NOTICES.md) and
+[USB of Babel](projects/babel-usb/THIRD_PARTY_NOTICES.md) integrations preserve
+their respective MIT, GPL, AGPL, and CC BY-SA grants and dependency notices.
+Plai's unverified stock media and M5Gemini/CARDSTICK AI's reused alert samples
+and product artwork are replaced with original integration assets.
+Build success is not hardware, radio, USB or live-service acceptance; each project's
 README lists its external requirements and verification gaps.
 
 ## Remaining source candidates
 
-[Native migration status](docs/native-port-status.md) records the remaining audit boundary. Flipper ADV has a genuine source-built prototype, but it is not registered or distributed as a project here until the separate ESP32/ADV contribution permission gap is resolved. Inherited original GPL rights are not treated as missing.
+[Native migration status](docs/native-port-status.md) records the complete M5Burner Cardputer ADV audit and exclusion boundaries. Flipper ADV has a genuine source-built prototype, but it is not registered or distributed as a project here until the separate ESP32/ADV contribution permission gap is resolved. Inherited original GPL rights are not treated as missing.
 
 ## Native App startup and installation
 
-M5Gemini owns its upstream Wi-Fi UI/reconnection policy; M5Tuna and Plai use SDK-managed Wi-Fi. All three initialize an app-owned SNTP clock on station IP events for cold-boot TLS certificate validation; the SDK starts SNTP automatically only in Launcher mode. Existing clock services are respected, and no extra Wi-Fi manager is added.
+M5Gemini, CARDSTICK AI, BreezyBox, and SecTrustKey own their upstream Wi-Fi policies (station/AP UI, on-demand shell `wifi`, or radio-off default with on-demand NTP); M5Tuna, Plai, BaitnSwitch, M5MonsterC5 Companion, and USB of Babel use SDK-managed Wi-Fi (`eh_manage_wifi()`). All nine initialize an app-owned SNTP clock on station IP events for cold-boot TLS certificate validation; the SDK starts SNTP automatically only in Launcher mode. Existing clock services are respected, and no extra Wi-Fi manager is added.
 
 Install standalone `app.bin` files through normal EspHub App OTA, which resolves the device's actual partition table. Newly provisioned devices may have 960 KiB Launcher slots/app offset `0x200000`, while existing devices retain older layouts. Building these apps does not migrate that prefix. Never use IDF's generic `app-flash` command, which can target Launcher A rather than the application slot.
 

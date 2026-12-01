@@ -6,12 +6,18 @@ import { join, resolve } from "node:path";
 import test from "node:test";
 
 const projects = [
+  { slug: "babel-usb", entry: "babel_usb_native_main", managedWifi: true },
+  { slug: "baitnswitch", entry: "bs_app_main", managedWifi: true },
+  { slug: "breezybox", entry: "breezybox_native_main", managedWifi: false },
+  { slug: "cardstick-ai", entry: "cardstick_ai_native_main", managedWifi: false },
+  { slug: "m5gemini", entry: "m5gemini_main", managedWifi: false },
+  { slug: "m5monsterc5", entry: "m5monsterc5_native_main", managedWifi: true },
   { slug: "m5tuna", entry: "m5tuna_native_main", managedWifi: true },
   { slug: "plai", entry: "plai_main", managedWifi: true },
-  { slug: "m5gemini", entry: "m5gemini_main", managedWifi: false },
+  { slug: "sectrustkey", entry: "sectrustkey_native_main", managedWifi: false, returnInt: true },
 ];
 
-for (const { slug, entry, managedWifi } of projects) {
+for (const { slug, entry, managedWifi, returnInt = false } of projects) {
   test(`${slug}: recovery and SDK start precede native application; WiFi has one owner`, async (t) => {
     const dir = mkdtempSync(join(tmpdir(), `esphub-${slug}-entry-`));
     try {
@@ -53,7 +59,11 @@ extern "C" int cardputer_start_clock(void) {
     calls.push_back("clock");
     return scenario == "clock-error" ? 0x105 : ESP_OK;
 }
+#if UPSTREAM_RETURNS_INT
+extern "C" int UPSTREAM_MAIN(void) { calls.push_back("upstream"); return 0; }
+#else
 extern "C" void UPSTREAM_MAIN(void) { calls.push_back("upstream"); }
+#endif
 int main(int argc, char **argv) {
     assert(argc == 2);
     scenario = argv[1];
@@ -93,6 +103,7 @@ int main(int argc, char **argv) {
       execFileSync("c++", [
         "-std=c++17", "-Wall", "-Wextra", "-Werror", `-I${dir}`,
         `-DUPSTREAM_MAIN=${entry}`, `-DMANAGED_WIFI=${Number(managedWifi)}`,
+        `-DUPSTREAM_RETURNS_INT=${Number(returnInt)}`,
         resolve("projects", slug, "main.cpp"), join(dir, "harness.cpp"), "-o", exe,
       ], { stdio: "pipe" });
       const scenarios = ["normal", "escape", "agent-error", "clock-error"];

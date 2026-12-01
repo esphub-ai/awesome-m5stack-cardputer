@@ -1,0 +1,15 @@
+{
+  "id": "a289eb0e-9c9c-495e-8100-430e7d9e2cea",
+  "name": "CARDSTICK AI",
+  "description": "Native ESP-IDF Gemini Live voice and keyboard text assistant for Cardputer and Cardputer ADV (fork of M5Gemini with chat typing and SD history). Requires your own Gemini API key. Uses original replacement UI sounds and icon. Hold Esc at startup for EspHub Bootloader.",
+  "boards": [
+    "m5stack/cardputer",
+    "m5stack/cardputer-adv"
+  ],
+  "upstream": "https://github.com/AndryTheBeast/CARDSTICK-AI/tree/5cd545dc15c6cf22d68dc35ed034e00f4c0b59d0",
+  "tags": [
+    "ai",
+    "voice",
+    "native"
+  ]
+}
