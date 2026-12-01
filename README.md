@@ -24,7 +24,7 @@ EspHub projects and firmware examples for the **M5Stack Cardputer** series (`m5s
 
 ## Manually Entering EspHub Bootloader
 
-Normally, an online device switches into **EspHub Bootloader** mode wirelessly via EspHub (`bootloader_enter`). If the device is offline—for example, moved to a new Wi-Fi network or running an app unable to reach EspHub—every project in this repository supports a **physical boot-key trigger** (`common/app/main/cardputer_bootloader.h` calling `eh_enter_bootloader()`):
+Normally, an online device switches into **EspHub Bootloader** mode wirelessly via EspHub (`bootloader_enter`). If the device is offline—for example, moved to a new Wi-Fi network or running an app unable to reach EspHub—every project in this repository supports a **physical boot-key trigger** in `common/app/main/cardputer_bootloader.h`.
 
 ### M5Stack Cardputer & Cardputer-Adv
 1. Press and **hold the top-left `Esc` (`` ` / ~ ``) key** on the keyboard.
@@ -32,8 +32,9 @@ Normally, an online device switches into **EspHub Bootloader** mode wirelessly v
 3. Keep holding `Esc` for **~1.5 seconds**, then release.
 
 At the very start of `app_main()` (before Wi-Fi, display, or app initialization), the firmware samples the `Esc` key once:
-- If **not pressed**, it restores the keyboard pins immediately and continues normal startup with **< 1 ms overhead** and zero background RAM usage.
-- If **held for ~50 ms**, it initializes NVS and calls `eh_enter_bootloader()` to reboot straight into **EspHub Bootloader** mode, where the device reconnects to your saved Wi-Fi (or opens the `EspHub-XXXX` setup hotspot if offline) ready for wireless OTA.
+- If **not pressed**, it restores the keyboard configuration and continues startup without the software debounce delay or a background task.
+- If **held for ~50 ms**, it initializes NVS, selects the Launcher and reboots into **EspHub Bootloader** mode, where the device reconnects to your saved Wi-Fi or opens the `EspHub-XXXX` setup hotspot.
+- On Cardputer-Adv, it prefers the recorded Launcher slot. If that record is missing, it tries `launcher_a` first. A missing slot or an invalid image allows the other slot to be tried.
 
 ### EspHub Bootloader vs. ROM Boot Mode (Download Mode)
 
