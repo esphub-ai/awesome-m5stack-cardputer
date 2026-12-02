@@ -132,6 +132,9 @@ if(NOT CMAKE_BUILD_EARLY_EXPANSION)
         -Wno-implicit-fallthrough -Wno-unused-const-variable -Wno-misleading-indentation
         -Wno-error -Wno-error=all -Wno-error=extra -Wno-address -Wno-overloaded-virtual
         -Wno-cpp -Wno-narrowing -Wno-unused-value -Wno-parentheses
+        -Wno-array-bounds -Wno-stringop-overflow -Wno-stringop-truncation
+        -Wno-format-truncation -Wno-dangling-pointer -Wno-use-after-free -Wno-uninitialized
+        -Wno-nonnull -Wno-enum-int-mismatch -Wno-calloc-transposed-args -Wno-comment
         "$<$<COMPILE_LANGUAGE:CXX>:-std=gnu++17;-Wno-reorder;-Wno-class-memaccess>"
         "$<$<COMPILE_LANGUAGE:C>:-Wno-pointer-sign;-Wno-old-style-declaration>")
 endif()
