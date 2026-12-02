@@ -5,6 +5,24 @@
   "boards": [
     "m5stack/cardputer-adv"
   ],
+  "images": [
+    {
+      "file": "images/cover.png",
+      "is_cover": true
+    },
+    {
+      "file": "images/screen2.png"
+    },
+    {
+      "file": "images/screen3.png"
+    },
+    {
+      "file": "images/screen4.png"
+    },
+    {
+      "file": "images/screen5.png"
+    }
+  ],
   "upstream": "https://github.com/dfanx/Cardputer-Mesh-Terminal/tree/f95938be302ea8aa3c262db4f9c5a66ae20c01fe",
   "tags": [
     "communication",

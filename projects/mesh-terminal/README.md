@@ -21,6 +21,12 @@ It is not a PLB, satellite messenger or certified rescue device; upstream's own 
 
 **Never transmit without an antenna**: M5Stack warns that operating the radio without one can permanently damage the module. Upstream keeps transmit **off after every boot**. After the PIN, an "antenna safety check" asks for confirmation: `Y` enables transmit; `N` or `Esc` keeps the device receive-only (text, canned messages, voice, beacons and relaying are all suppressed). `A` on the main screen re-runs the check. The SX1262 cannot detect an antenna; only the operator can confirm it. This behaviour is unchanged by the port.
 
+## Preview images
+
+`images/` holds **simulated previews, not photos of hardware**. `preview/render_previews.sh` fetches the pinned upstream archive and compiles upstream's unmodified `src/ui/terminal_ui.cpp` (with `src/core`) on the host against M5GFX 0.3.0's in-memory sprite engine and its `efontTW_12` font; `preview/render_previews.cpp` feeds illustrative sample data (PIN `2468`, three teammates, a voice clip, an RSSI trend) into upstream's `TerminalUi` and saves each 240×135 frame at 3×. The pixels come from upstream's drawing code; nothing ran on a Cardputer, and no radio, GNSS or audio was exercised. Shown: home radar (cover), incoming voice clip, canned-message menu, find mode and the antenna safety check.
+
+Regenerate with `projects/mesh-terminal/preview/render_previews.sh <path to M5GFX 0.3.0 src/>`.
+
 ## Hardware
 
 - M5Stack Cardputer ADV (ESP32-S3, 8 MB flash, no PSRAM).
