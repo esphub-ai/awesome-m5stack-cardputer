@@ -1,0 +1,3 @@
+dependencies:
+  mesh_terminal_native:
+    path: "${EH_PROJECT_DIR}/mesh_terminal_native"

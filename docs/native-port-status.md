@@ -47,6 +47,9 @@ These Arduino / PlatformIO-Arduino applications fall outside the native-only aud
 | Project | Boards | License | Source integration | Important conditions |
 |---|---|---|---|---|
 | [lorascout](../projects/lorascout/README.md) | `cardputer-adv` | MIT (+ LGPL-2.1 arduino-esp32) | `meister5/lorascout@66e76fb8` LoRa coverage mapper; upstream `setup()`/`loop()` in a core-1 loop task, `initArduino()` skipped; port patch for the GNSS UART buffer and PSRAM-free maps (on-card export index, streamed GeoJSON/KML/GPX) | Cap LoRa-1262 + GNSS fix + microSD; 868–923 MHz with mandatory region choice; upstream already drives PI4IOE5V6408 P0 for the antenna switch; radio/GNSS/SD unverified on hardware |
+| [Cardputer Mesh Terminal](../projects/mesh-terminal/README.md) | `cardputer-adv` | **None: upstream has no license file or grant** (statically linked `esp32_codec2` package GPL-3.0; LGPL-2.1 arduino-esp32) | `dfanx/Cardputer-Mesh-Terminal@f95938be` off-grid LoRa group terminal; upstream `setup()`/`loop()` on a 32 KiB loop task, `initArduino()` skipped; port patch only moves history to the EspHub `data` partition and ports PBKDF2 to Mbed TLS 3 | Integrated at the repository owner's informed decision; not represented as licensed or authorized by the upstream author (not contacted); Cap LoRa-1262 + antenna, transmit off until the antenna check; fixed upstream TW plan 920.125–922.725 MHz, 14 dBm; history limited by `data` size; upstream already drives PI4IOE5V6408 P0 for the antenna switch; radio/GNSS/voice/storage unverified on hardware |
+
+Unlicensed repositories remain excluded by default (for example `wisnc/crub` and `Eun0us/Shell-ESP32` above). Cardputer Mesh Terminal is a deliberate, owner-approved exception to that rule, recorded as such in its README and notices; it does not change the default.
 
 ## Flipper ADV: buildable prototype, not a distributable project yet
 
