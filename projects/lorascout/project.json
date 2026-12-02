@@ -1,0 +1,15 @@
+{
+  "id": "11fe526c-81e3-4365-b745-e857728035a4",
+  "name": "lorascout LoRa Coverage Mapper",
+  "description": "EspHub port of meister5/lorascout (commit 66e76fb8) for M5Stack Cardputer ADV. LoRa coverage mapper that logs SX1262 RSSI/SNR at every GNSS fix in sweep, listen, beacon and rover modes and writes CSV, GeoJSON, KML and GPX to microSD. Requires the Cap LoRa-1262 (SX1262 + ATGM336H GNSS) with antennas, a GNSS fix and a microSD card. 868-923 MHz only; choose your region on first boot. Hold Esc at boot to return to EspHub Bootloader. Radio TX/RX, antenna switch, GNSS, keyboard, microSD and exports are not yet verified on hardware.",
+  "boards": [
+    "m5stack/cardputer-adv"
+  ],
+  "upstream": "https://github.com/meister5/lorascout/tree/66e76fb8c333baeffcfb6bfd87e2ed8339dbfd1a",
+  "tags": [
+    "lora",
+    "gnss",
+    "mapping",
+    "radio"
+  ]
+}
