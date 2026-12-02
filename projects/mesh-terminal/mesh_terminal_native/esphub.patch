@@ -1,0 +1,118 @@
+diff --git a/src/platform/mbedtls_crypto.cpp b/src/platform/mbedtls_crypto.cpp
+index 1da95c2..58343c7 100644
+--- a/src/platform/mbedtls_crypto.cpp
++++ b/src/platform/mbedtls_crypto.cpp
+@@ -40,18 +40,14 @@ bool MbedTlsCrypto::begin(const std::string& pin,
+     return false;
+   }
+ 
+-  mbedtls_md_context_t md{};
+-  mbedtls_md_init(&md);
+-  const mbedtls_md_info_t* info = mbedtls_md_info_from_type(MBEDTLS_MD_SHA256);
+-  bool success = info != nullptr && mbedtls_md_setup(&md, info, 1) == 0;
+-  if (success) {
+-    success = mbedtls_pkcs5_pbkdf2_hmac(
+-                  &md, reinterpret_cast<const unsigned char*>(pin.data()),
+-                  pin.size(), reinterpret_cast<const unsigned char*>(salt),
+-                  static_cast<std::size_t>(salt_length), 10000, key_.size(),
+-                  key_.data()) == 0;
+-  }
+-  mbedtls_md_free(&md);
++  // EspHub: Mbed TLS 3.x (ESP-IDF 5.5) removed the context-based PBKDF2 call;
++  // the _ext form derives the identical PBKDF2-HMAC-SHA256 key.
++  const bool success =
++      mbedtls_pkcs5_pbkdf2_hmac_ext(
++          MBEDTLS_MD_SHA256, reinterpret_cast<const unsigned char*>(pin.data()),
++          pin.size(), reinterpret_cast<const unsigned char*>(salt),
++          static_cast<std::size_t>(salt_length), 10000, key_.size(),
++          key_.data()) == 0;
+   if (!success ||
+       mbedtls_gcm_setkey(&context_, MBEDTLS_CIPHER_ID_AES, key_.data(), 128) !=
+           0) {
+diff --git a/src/platform/message_store.cpp b/src/platform/message_store.cpp
+index 5087e60..7cfb33b 100644
+--- a/src/platform/message_store.cpp
++++ b/src/platform/message_store.cpp
+@@ -2,19 +2,24 @@
+ 
+ #include <Arduino.h>
+ #include <LittleFS.h>
++#include <esp_partition.h>
+ 
+ #include <algorithm>
+ #include <cstdio>
+ #include <cstdlib>
++#include <cstring>
+ 
+ namespace cmt {
+ namespace {
+ 
+-constexpr const char* kPartitionLabel = "logfs";
++// EspHub: history lives in the device's tail `data` LittleFS partition (no
++// custom `logfs`), inside an app-owned directory.
++constexpr const char* kPartitionLabel = "data";
+ constexpr const char* kBasePath = "/logfs";
+-constexpr const char* kLogPath = "/msg.log";
+-constexpr const char* kLogTempPath = "/msg.tmp";
+-constexpr const char* kClipDir = "/v";
++constexpr const char* kAppDir = "/cmt";
++constexpr const char* kLogPath = "/cmt/msg.log";
++constexpr const char* kLogTempPath = "/cmt/msg.tmp";
++constexpr const char* kClipDir = "/cmt/v";
+ 
+ // 文字紀錄的自有上限。語音淘汰只看 kMinFreeBytes，永遠不會碰到這個檔案；文字要到
+ // 這裡才輪替，以每筆約 80 bytes 估算相當於三千多筆，遠超過一趟行程的量。
+@@ -93,13 +98,52 @@ bool parseRecord(const std::string& line, LogRecord& record) {
+   return record.record_id != 0U;
+ }
+ 
++// EspHub: `data` outlives app installs and another app may have left a raw
++// (non-LittleFS) store there. Allow format-on-mount-failure only when the
++// partition is fully erased or already carries a LittleFS superblock (magic
++// "littlefs" at offset 8 of metadata block 0 or 1); otherwise history stays
++// in RAM, as upstream does when its partition is missing.
++bool dataFormatAllowed() {
++  const esp_partition_t* part = esp_partition_find_first(
++      ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_ANY, kPartitionLabel);
++  constexpr std::size_t kBlock = 4096;
++  if (part == nullptr || part->size < 2U * kBlock) {
++    return false;
++  }
++  std::uint8_t buffer[256];
++  for (std::size_t block = 0; block < 2U; ++block) {
++    if (esp_partition_read(part, block * kBlock, buffer, 16U) != ESP_OK) {
++      return false;
++    }
++    if (std::memcmp(buffer + 8, "littlefs", 8) == 0) {
++      return true;
++    }
++  }
++  for (std::size_t offset = 0; offset < part->size; offset += sizeof(buffer)) {
++    if (esp_partition_read(part, offset, buffer, sizeof(buffer)) != ESP_OK) {
++      return false;
++    }
++    for (const std::uint8_t value : buffer) {
++      if (value != 0xFFU) {
++        return false;
++      }
++    }
++  }
++  return true;
++}
++
+ }  // namespace
+ 
+ bool MessageStore::begin() {
+-  ready_ = LittleFS.begin(true, kBasePath, 10, kPartitionLabel);
++  ready_ = LittleFS.begin(false, kBasePath, 10, kPartitionLabel) ||
++           (dataFormatAllowed() &&
++            LittleFS.begin(true, kBasePath, 10, kPartitionLabel));
+   if (!ready_) {
+     return false;
+   }
++  if (!LittleFS.exists(kAppDir)) {
++    LittleFS.mkdir(kAppDir);
++  }
+   if (!LittleFS.exists(kClipDir)) {
+     LittleFS.mkdir(kClipDir);
+   }

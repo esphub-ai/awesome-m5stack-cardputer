@@ -14,6 +14,7 @@ const projects = [
   { slug: "m5gemini", entry: "m5gemini_main", managedWifi: false },
   { slug: "m5monsterc5", entry: "m5monsterc5_native_main", managedWifi: true },
   { slug: "m5tuna", entry: "m5tuna_native_main", managedWifi: true },
+  { slug: "mesh-terminal", entry: "mesh_terminal_main", managedWifi: true },
   { slug: "plai", entry: "plai_main", managedWifi: true },
   { slug: "sectrustkey", entry: "sectrustkey_native_main", managedWifi: false, returnInt: true },
 ];

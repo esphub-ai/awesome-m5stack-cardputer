@@ -61,6 +61,7 @@ test("repository passes full manifest and entrypoint validation", async () => {
     "m5gemini",
     "m5monsterc5",
     "m5tuna",
+    "mesh-terminal",
     "plai",
     "ruview-csi",
     "sectrustkey",

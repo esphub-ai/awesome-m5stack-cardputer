@@ -1,0 +1,16 @@
+{
+  "id": "c3b78869-f37a-420d-a688-e31d84880181",
+  "name": "Cardputer Mesh Terminal",
+  "description": "EspHub port of dfanx/Cardputer-Mesh-Terminal (commit f95938be) for M5Stack Cardputer ADV. Experimental off-grid LoRa group terminal: callsign and 4-digit group PIN pairing, canned phrases and alphanumeric text, GNSS beacons with a teammate radar, push-to-talk Codec2 700C voice clips up to 2.2 s, controlled mesh relay, RSSI-trend find mode and flash-stored message and voice history. Requires the M5Stack Cap LoRa-1262 (SX1262 + GNSS) with an antenna fitted; transmit stays off after every boot until the antenna safety check is confirmed. microSD is optional (custom phrases). Uses upstream's fixed Taiwan channel plan, 920.125-922.725 MHz at 14 dBm (inside the cap's 868-923 MHz range); confirm local rules before transmitting. History is kept in the EspHub data partition, smaller than upstream's 4.9 MB. Hold Esc at boot to return to EspHub Bootloader. Upstream has no license file; integrated at the repository owner's decision, not as a licensed release. LoRa, GNSS, voice, microSD, storage and Wi-Fi coexistence are not yet verified on hardware.",
+  "boards": [
+    "m5stack/cardputer-adv"
+  ],
+  "upstream": "https://github.com/dfanx/Cardputer-Mesh-Terminal/tree/f95938be302ea8aa3c262db4f9c5a66ae20c01fe",
+  "tags": [
+    "communication",
+    "lora",
+    "mesh",
+    "gnss"
+  ],
+  "author_id": "esphub"
+}

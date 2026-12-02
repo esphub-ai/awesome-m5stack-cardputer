@@ -18,6 +18,14 @@ Source review and implementation date: 2026-12-01. Scope is the full 325-entry M
 
 All nine build as native ESP-IDF applications with stock ESP-IDF v5.5.4 and EspHub SDK v9.1.0 without PSRAM. They keep Esc bootloader recovery, actual-device-table App OTA, and shared NVS (no automatic `nvs_flash_erase()`); no prefix migration, Arduino fallback, or fake substitute application is added. Their real project IDs are registered as private integration drafts. Source pins, licenses, media provenance, and verification boundaries are in each project directory.
 
+## User-requested Arduino ports (exceptions)
+
+The audit scope above excludes Arduino/PlatformIO repositories, and unlicensed repositories stay excluded by default. The repository owner explicitly requested the ports below for the Cardputer ADV + Cap LoRa-1262; they are deliberate exceptions, not a change to the audit criteria. They build upstream's Arduino sources with `espressif/arduino-esp32` 3.3.x as an ESP-IDF component on the same stock ESP-IDF v5.5.4 + EspHub SDK v9.1.0 base without PSRAM (the `userdemo-plus` approach), keep Esc bootloader recovery, actual-device-table App OTA and shared NVS (Arduino's NVS-erasing `initArduino()` is not called), and are registered as private drafts.
+
+| Project | Boards | License | Source integration | Important conditions |
+|---|---|---|---|---|
+| [Cardputer Mesh Terminal](../projects/mesh-terminal/README.md) | `cardputer-adv` | **None: upstream has no license file or grant**; linked `esp32_codec2` package GPL-3.0 | Upstream sketch at `f95938be`, patched only to store history in EspHub `data` and for the Mbed TLS 3 PBKDF2 API | Integrated at the owner's informed decision, not represented as licensed or authorized by the upstream author (who was not contacted); Cap LoRa-1262 + antenna required, transmit off until the antenna check; upstream TW plan 920.125–922.725 MHz, 14 dBm; history capacity limited by the device's `data` partition; hardware unverified |
+
 ## Full M5Burner Cardputer ADV catalog audit (325 entries / 244 repos)
 
 - **Already integrated prior to this batch**: `m5stack/M5Cardputer-UserDemo` (`factory-demo`, `userdemo-plus`), `78/xiaozhi-esp32` (`xiaozhi`, `xiaozhi-cardputer`, `xiaozhi-adv-car`), `slowlane112/Cardputer_8_Bit_Tape_Loader` (`tape-loader`), `zspuspoki/CardPuterAdvancedDoom` (`doom-adv`, PR #9).
