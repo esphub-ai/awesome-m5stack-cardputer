@@ -1,0 +1,4 @@
+dependencies:
+  # Upstream builds this env with Arduino-ESP32 2.0.17 (platformio/espressif32 6.13.0,
+  # IDF 4.4). Stock ESP-IDF 5.5 needs the Arduino 3.3 component instead.
+  espressif/arduino-esp32: "==3.3.13"

@@ -1,0 +1,3 @@
+dependencies:
+  meshtastic_core:
+    path: "${EH_PROJECT_DIR}/meshtastic_core"

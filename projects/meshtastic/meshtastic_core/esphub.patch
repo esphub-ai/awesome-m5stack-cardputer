@@ -1,0 +1,111 @@
+diff --git a/src/AudioThread.h b/src/AudioThread.h
+index 1129ee0..43208ac 100644
+--- a/src/AudioThread.h
++++ b/src/AudioThread.h
+@@ -10,7 +10,11 @@
+ #include <AudioFileSourcePROGMEM.h>
+ #include <AudioGeneratorRTTTL.h>
+ #include <AudioOutputI2S.h>
++// EspHub: ESP8266SAM carries no license grant (its README cites "fair use"),
++// so it is not redistributed; text-to-speech is skipped when it is absent.
++#if __has_include(<ESP8266SAM.h>)
+ #include <ESP8266SAM.h>
++#endif
+ 
+ #ifdef USE_XL9555
+ #include "ExtensionIOXL9555.hpp"
+@@ -69,8 +73,12 @@ class AudioThread : public concurrency::OSThread
+ #ifdef T_LORA_PAGER
+         io.digitalWrite(EXPANDS_AMP_EN, HIGH);
+ #endif
++#if __has_include(<ESP8266SAM.h>)
+         auto sam = std::unique_ptr<ESP8266SAM>(new ESP8266SAM);
+         sam->Say(audioOut.get(), text);
++#else
++        (void)text;
++#endif
+         setCPUFast(false);
+ #ifdef T_LORA_PAGER
+         io.digitalWrite(EXPANDS_AMP_EN, LOW);
+diff --git a/src/FSCommon.h b/src/FSCommon.h
+index c85c079..bdce8fb 100644
+--- a/src/FSCommon.h
++++ b/src/FSCommon.h
+@@ -35,7 +35,8 @@ using namespace STM32_LittleFS_Namespace;
+ // ESP32 version
+ #include "LittleFS.h"
+ #define FSCom LittleFS
+-#define FSBegin() FSCom.begin(true) // format on failure
++// EspHub: mount the tail LittleFS partition labeled "data" (formats only an unmountable FS).
++#define FSBegin() FSCom.begin(true, "/littlefs", 10, "data")
+ #define FILE_O_WRITE "w"
+ #define FILE_O_READ "r"
+ #endif
+diff --git a/src/mesh/NodeDB.cpp b/src/mesh/NodeDB.cpp
+index 8b47c10..d098f71 100644
+--- a/src/mesh/NodeDB.cpp
++++ b/src/mesh/NodeDB.cpp
+@@ -539,8 +539,14 @@ bool NodeDB::factoryReset(bool eraseBleBonds)
+     if (eraseBleBonds) {
+         LOG_INFO("Erase BLE bonds");
+ #ifdef ARCH_ESP32
+-        // This will erase what's in NVS including ssl keys, persistent variables and ble pairing
+-        nvs_flash_erase();
++        // EspHub: NVS is shared with the EspHub agent and bootloader (device identity,
++        // saved Wi-Fi). Erase only the NimBLE bond namespace, never the whole partition.
++        nvs_handle_t bonds;
++        if (nvs_open("nimble_bond", NVS_READWRITE, &bonds) == ESP_OK) {
++            nvs_erase_all(bonds);
++            nvs_commit(bonds);
++            nvs_close(bonds);
++        }
+ #endif
+ #ifdef ARCH_NRF52
+         LOG_INFO("Clear bluetooth bonds!");
+diff --git a/src/platform/esp32/MeshtasticOTA.cpp b/src/platform/esp32/MeshtasticOTA.cpp
+index 20a3c59..710cde0 100644
+--- a/src/platform/esp32/MeshtasticOTA.cpp
++++ b/src/platform/esp32/MeshtasticOTA.cpp
+@@ -63,7 +63,9 @@ void saveConfig(meshtastic_Config_NetworkConfig *network, meshtastic_OTAMode met
+ 
+ const esp_partition_t *getAppPartition()
+ {
+-    return esp_partition_find_first(ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_APP_OTA_1, NULL);
++    // EspHub: ota_0/ota_1 are the EspHub Launcher slots and EspHub App OTA owns
++    // updates, so never offer (or boot into) a Meshtastic OTA loader partition.
++    return NULL;
+ }
+ 
+ bool getAppDesc(const esp_partition_t *part, esp_app_desc_t *app_desc)
+diff --git a/src/platform/esp32/main-esp32.cpp b/src/platform/esp32/main-esp32.cpp
+index d27960c..0df0b45 100644
+--- a/src/platform/esp32/main-esp32.cpp
++++ b/src/platform/esp32/main-esp32.cpp
+@@ -166,7 +166,26 @@ void esp32Setup()
+ // #define APP_WATCHDOG_SECS 45
+ #define APP_WATCHDOG_SECS 90
+ 
+-#ifdef CONFIG_IDF_TARGET_ESP32C6
++#if ESP_IDF_VERSION_MAJOR >= 5
++    // EspHub/IDF 5: the task watchdog already runs; reconfigure it like IDF 4.4's
++    // re-init did, keeping the configured idle-task checks.
++    esp_task_wdt_config_t wdt_config = {
++        .timeout_ms = APP_WATCHDOG_SECS * 1000,
++        .idle_core_mask = 0
++#if CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU0
++                          | (1 << 0)
++#endif
++#if CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU1
++                          | (1 << 1)
++#endif
++        ,
++        .trigger_panic = true,
++    };
++    res = esp_task_wdt_init(&wdt_config);
++    if (res == ESP_ERR_INVALID_STATE)
++        res = esp_task_wdt_reconfigure(&wdt_config);
++    assert(res == ESP_OK);
++#elif defined(CONFIG_IDF_TARGET_ESP32C6)
+     esp_task_wdt_config_t *wdt_config = (esp_task_wdt_config_t *)malloc(sizeof(esp_task_wdt_config_t));
+     wdt_config->timeout_ms = APP_WATCHDOG_SECS * 1000;
+     wdt_config->trigger_panic = true;
