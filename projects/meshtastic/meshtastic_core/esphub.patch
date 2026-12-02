@@ -42,7 +42,7 @@ index c85c079..bdce8fb 100644
  #define FILE_O_READ "r"
  #endif
 diff --git a/src/Power.cpp b/src/Power.cpp
-index ef1143d..46b63c9 100644
+index ef1143d..df3474c 100644
 --- a/src/Power.cpp
 +++ b/src/Power.cpp
 @@ -59,7 +59,7 @@
@@ -84,7 +84,7 @@ index ef1143d..46b63c9 100644
  
 -#ifdef ARCH_ESP32 // ESP32 needs special analog stuff
 +#if defined(ARCH_ESP32) && defined(ESP32_ARDUINO_ADC)
-+    analogSetPinAttenuation(BATTERY_PIN, ADC_11db);
++    analogSetAttenuation(ADC_11db); // per-pin setting needs a prior analogRead() on Arduino 3
 +#elif defined(ARCH_ESP32) // ESP32 needs special analog stuff
  
  #ifndef ADC_WIDTH // max resolution by default
