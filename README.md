@@ -31,7 +31,7 @@ EspHub projects and firmware examples for the **M5Stack Cardputer** series (`m5s
 | `sky-rf-deck` | Cardputer-Adv Sky & RF Deck | `m5stack/cardputer-adv` | `ec3a0276-81d6-4742-95f2-d55685e0061f` |
 | `tape-loader` | Cardputer 8-Bit Tape Loader | `m5stack/cardputer`, `m5stack/cardputer-adv` | `dbb0e03f-d6fe-4e06-86dc-a77bb761c3cf` |
 | `userdemo-plus` | Cardputer-Adv UserDemo Plus | `m5stack/cardputer-adv` | `72e30690-66ae-48e8-be21-1cd6d1cfded5` |
-| `xiaozhi` | Xiaozhi AI Assistant | `m5stack/cardputer-adv` | `2a0abb21-5fa4-496b-be3d-f05c246d832e` |
+| `xiaozhi` | Xiaozhi AI Assistant | `m5stack/cardputer-adv` | `a75642a4-3cf4-4cd9-aace-cf740ed79418` |
 | `xiaozhi-adv-car` | Xiaozhi Adv Car | `m5stack/cardputer-adv` | `27446f32-982e-467b-92e6-83ee89507e3d` |
 | `xiaozhi-cardputer` | Xiaozhi Cardputer | `m5stack/cardputer` | `ee854148-8baf-4ca4-acda-a7520f546d84` |
 
