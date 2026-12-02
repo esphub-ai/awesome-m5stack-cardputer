@@ -5,6 +5,24 @@
   "boards": [
     "m5stack/cardputer-adv"
   ],
+  "images": [
+    {
+      "file": "images/cover.png",
+      "is_cover": true
+    },
+    {
+      "file": "images/screen2.png"
+    },
+    {
+      "file": "images/screen3.png"
+    },
+    {
+      "file": "images/screen4.png"
+    },
+    {
+      "file": "images/screen5.png"
+    }
+  ],
   "upstream": "https://github.com/meister5/lorascout/tree/66e76fb8c333baeffcfb6bfd87e2ed8339dbfd1a",
   "tags": [
     "lora",

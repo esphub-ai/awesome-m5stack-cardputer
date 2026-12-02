@@ -4,6 +4,8 @@ EspHub port of [meister5/lorascout](https://github.com/meister5/lorascout/tree/6
 
 lorascout logs what the SX1262 hears at every GNSS fix while you walk: noise-floor sweeps, passively decoded packets (Meshtastic, LoRaWAN or custom presets), and beacon/rover link measurements with RSSI, SNR, distance, bearing and missed frames. Sessions are written to microSD as CSV logs plus GeoJSON, KML and GPX maps.
 
+Preview images in `images/` are **simulated**. They are rendered on the host by upstream's unmodified `src/app/ui.cpp` and `lib/core` drawing code, using synthetic survey data: Rover, Listen, the main menu, the first-boot region picker and the session summary. They are not photos of hardware.
+
 ## Requirements
 
 - **M5Stack Cardputer ADV** (`m5stack/cardputer-adv`). The original Cardputer has no Cap-Bus header and is not supported.
