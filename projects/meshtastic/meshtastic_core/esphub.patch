@@ -41,6 +41,54 @@ index c85c079..bdce8fb 100644
  #define FILE_O_WRITE "w"
  #define FILE_O_READ "r"
  #endif
+diff --git a/src/Power.cpp b/src/Power.cpp
+index ef1143d..46b63c9 100644
+--- a/src/Power.cpp
++++ b/src/Power.cpp
+@@ -59,7 +59,7 @@
+ #define DELAY_FOREVER portMAX_DELAY
+ #endif
+ 
+-#if defined(BATTERY_PIN) && defined(ARCH_ESP32)
++#if defined(BATTERY_PIN) && defined(ARCH_ESP32) && !defined(ESP32_ARDUINO_ADC)
+ 
+ #ifndef BAT_MEASURE_ADC_UNIT // ADC1 is default
+ static const adc1_channel_t adc_channel = ADC_CHANNEL;
+@@ -329,7 +329,13 @@ class AnalogBatteryLevel : public HasBatteryLevel
+             float scaled = 0;
+ 
+             battery_adcEnable();
+-#ifdef ARCH_ESP32 // ADC block for espressif platforms
++#if defined(ARCH_ESP32) && defined(ESP32_ARDUINO_ADC) // EspHub: calibrated millivolts
++            for (uint32_t i = 0; i < BATTERY_SENSE_SAMPLES; i++) {
++                raw += analogReadMilliVolts(BATTERY_PIN);
++            }
++            raw = raw / BATTERY_SENSE_SAMPLES;
++            scaled = raw * operativeAdcMultiplier;
++#elif defined(ARCH_ESP32) // ADC block for espressif platforms
+             raw = espAdcRead();
+             scaled = esp_adc_cal_raw_to_voltage(raw, adc_characs);
+             scaled *= operativeAdcMultiplier;
+@@ -364,7 +370,7 @@ class AnalogBatteryLevel : public HasBatteryLevel
+         return 0;
+     }
+ 
+-#if defined(ARCH_ESP32) && !defined(HAS_PMU) && defined(BATTERY_PIN)
++#if defined(ARCH_ESP32) && !defined(HAS_PMU) && defined(BATTERY_PIN) && !defined(ESP32_ARDUINO_ADC)
+     /**
+      * ESP32 specific function for getting calibrated ADC reads
+      */
+@@ -648,7 +654,9 @@ bool Power::analogInit()
+ #define BATTERY_SENSE_RESOLUTION_BITS 10
+ #endif
+ 
+-#ifdef ARCH_ESP32 // ESP32 needs special analog stuff
++#if defined(ARCH_ESP32) && defined(ESP32_ARDUINO_ADC)
++    analogSetPinAttenuation(BATTERY_PIN, ADC_11db);
++#elif defined(ARCH_ESP32) // ESP32 needs special analog stuff
+ 
+ #ifndef ADC_WIDTH // max resolution by default
+     static const adc_bits_width_t width = ADC_WIDTH_BIT_12;
 diff --git a/src/mesh/NodeDB.cpp b/src/mesh/NodeDB.cpp
 index 8b47c10..d098f71 100644
 --- a/src/mesh/NodeDB.cpp
@@ -109,3 +157,24 @@ index d27960c..0df0b45 100644
      esp_task_wdt_config_t *wdt_config = (esp_task_wdt_config_t *)malloc(sizeof(esp_task_wdt_config_t));
      wdt_config->timeout_ms = APP_WATCHDOG_SECS * 1000;
      wdt_config->trigger_panic = true;
+diff --git a/src/power.h b/src/power.h
+index d819aeb..d6abee8 100644
+--- a/src/power.h
++++ b/src/power.h
+@@ -4,9 +4,16 @@
+ #include "configuration.h"
+ 
+ #ifdef ARCH_ESP32
++#include <esp_idf_version.h>
++#if ESP_IDF_VERSION_MAJOR < 5
+ // "legacy adc calibration driver is deprecated, please migrate to use esp_adc/adc_cali.h and esp_adc/adc_cali_scheme.h
+ #include <esp_adc_cal.h>
+ #include <soc/adc_channel.h>
++#else
++// EspHub/IDF 5: battery sensing uses Arduino 3's calibrated oneshot ADC instead,
++// because IDF aborts at boot if the legacy and oneshot ADC drivers are both linked.
++#define ESP32_ARDUINO_ADC 1
++#endif
+ #endif
+ 
+ #ifndef NUM_OCV_POINTS
