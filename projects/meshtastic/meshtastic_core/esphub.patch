@@ -41,6 +41,27 @@ index c85c079..bdce8fb 100644
  #define FILE_O_WRITE "w"
  #define FILE_O_READ "r"
  #endif
+diff --git a/src/MessageStore.cpp b/src/MessageStore.cpp
+index d851d68..cd3e08b 100644
+--- a/src/MessageStore.cpp
++++ b/src/MessageStore.cpp
+@@ -360,10 +360,14 @@ void MessageStore::clearAllMessages()
+     resetMessagePool();
+ 
+ #ifdef FSCom
+-    concurrency::LockGuard guard(spiLock);
++    // EspHub: backport of upstream b44ed455 (#10809). SafeFile takes spiLock itself
++    // in its constructor and close(); holding it here deadlocked factory reset.
+     SafeFile f(filename.c_str(), false);
+     uint8_t count = 0;
+-    f.write(&count, 1); // write "0 messages"
++    {
++        concurrency::LockGuard guard(spiLock);
++        f.write(&count, 1); // write "0 messages"
++    }
+     f.close();
+ #endif
+ 
 diff --git a/src/Power.cpp b/src/Power.cpp
 index ef1143d..df3474c 100644
 --- a/src/Power.cpp
