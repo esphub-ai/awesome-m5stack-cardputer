@@ -1,0 +1,3 @@
+dependencies:
+  lorascout_native:
+    path: "${EH_PROJECT_DIR}/lorascout_native"

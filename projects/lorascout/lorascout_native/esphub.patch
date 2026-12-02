@@ -1,0 +1,278 @@
+diff --git a/src/app/app.cpp b/src/app/app.cpp
+index b484872..a65bba8 100644
+--- a/src/app/app.cpp
++++ b/src/app/app.cpp
+@@ -127,11 +127,9 @@ bool App::initHardware() {
+ 
+     storage_.begin();  // absence of a card is survivable; it is shown in the UI
+ 
+-    // The export index is large and cold, so it belongs in PSRAM. Without
+-    // PSRAM the device still surveys -- the CSVs are the real record -- it just
+-    // cannot build the derived maps on board.
+-    exportPoints_ = static_cast<ExportPoint*>(
+-        heap_caps_malloc(sizeof(ExportPoint) * kMaxExportPoints, MALLOC_CAP_SPIRAM));
++    // EspHub port: upstream kept the export index in PSRAM and skipped the maps
++    // without it. The ADV has no PSRAM and internal RAM is shared with EspHub's
++    // Wi-Fi/TLS, so the index is streamed to the session directory instead.
+     return true;
+ }
+ 
+@@ -339,7 +337,6 @@ bool App::writeDerivedExports() {
+     // the transmit log still survive.
+     storage_.writeFile("session.json", sessionJson(info_, link_));
+ 
+-    if (exportPoints_ == nullptr) return false;
+ 
+     std::string metadata = "{\"session_id\": \"" + std::string(info_.id) +
+                            "\", \"mode\": \"" + std::string(info_.mode) +
+@@ -347,13 +344,24 @@ bool App::writeDerivedExports() {
+                            "\", \"points\": " + std::to_string(exportCount_) +
+                            ", \"truncated\": " + (exportTruncated_ ? "true" : "false") + "}";
+ 
++    // EspHub port: stream every document to "<name>.part" in small appended
++    // chunks and rename it into place at the end. Upstream rewrote one ".part"
++    // file per chunk (losing earlier chunks) and held KML/GPX whole in RAM.
++    // points.geojson is renamed last because its presence marks a session as
++    // exported.
++    constexpr size_t kChunkBytes = 8192;
+     std::string geo = geoJsonHeader(metadata);
+     std::string kmlOut = kmlHeader(std::string(info_.id) + " " + info_.mode);
+     std::string gpxOut = gpxHeader(std::string(info_.id));
++    bool ok = storage_.writeFile("points.geojson.part", "") &&
++              storage_.writeFile("points.kml.part", "") &&
++              storage_.writeFile("track.gpx.part", "");
+     bool first = true;
+ 
+-    for (size_t i = 0; i < exportCount_; ++i) {
+-        const ExportPoint& e = exportPoints_[i];
++    const bool haveIndex = storage_.openIndexForRead();
++    for (size_t i = 0; ok && haveIndex && i < exportCount_; ++i) {
++        ExportPoint e;
++        if (storage_.readIndex(&e, sizeof(e)) != sizeof(e)) break;
+ 
+         MapPoint mp;
+         mp.coord = e.coord;
+@@ -389,22 +397,27 @@ bool App::writeDerivedExports() {
+ 
+         // Flush in chunks so a long session never needs the whole document in
+         // RAM at once.
+-        if (geo.size() > 16384) {
+-            storage_.writeFile("points.geojson.part", geo);
+-            geo.clear();
+-        }
++        if (geo.size() > kChunkBytes) { ok = storage_.appendFile("points.geojson.part", geo); geo.clear(); }
++        if (ok && kmlOut.size() > kChunkBytes) { ok = storage_.appendFile("points.kml.part", kmlOut); kmlOut.clear(); }
++        if (ok && gpxOut.size() > kChunkBytes) { ok = storage_.appendFile("track.gpx.part", gpxOut); gpxOut.clear(); }
+     }
++    storage_.closeIndex();
+ 
+     geo += geoJsonFooter();
+     kmlOut += kmlFooter();
+     gpxOut += gpxFooter();
+ 
+-    storage_.writeFile("points.geojson", geo);
+-    storage_.writeFile("points.kml", kmlOut);
+-    storage_.writeFile("track.gpx", gpxOut);
+-    return true;
++    ok = ok && storage_.appendFile("points.kml.part", kmlOut) &&
++         storage_.appendFile("track.gpx.part", gpxOut) &&
++         storage_.appendFile("points.geojson.part", geo) &&
++         storage_.renameFile("points.kml.part", "points.kml") &&
++         storage_.renameFile("track.gpx.part", "track.gpx") &&
++         storage_.renameFile("points.geojson.part", "points.geojson");
++    if (ok) storage_.removeFile("export.idx");
++    return ok;
+ }
+ 
++
+ void App::recoverUnexportedSession() {
+     if (!storage_.available()) return;
+     const std::string orphan = storage_.findUnexportedSession();
+@@ -479,15 +492,16 @@ void App::recordSample(const QueuedSample& s) {
+         trail_.add(geo->coord, band, value);
+     }
+ 
+-    if (exportPoints_ != nullptr && coordValid(geo->coord)) {
++    if (storage_.sessionOpen() && coordValid(geo->coord)) {
+         if (exportCount_ < kMaxExportPoints) {
+-            ExportPoint& e = exportPoints_[exportCount_++];
++            ExportPoint e{};
+             e.coord = geo->coord;
+             e.altitudeM = geo->altitudeM;
+             e.valueDbm = value;
+             e.unixSeconds = static_cast<uint32_t>(geo->utc.toUnixSeconds());
+             e.band = static_cast<uint8_t>(band);
+             e.kind = static_cast<uint8_t>(s.kind);
++            if (storage_.appendIndex(&e, sizeof(e))) ++exportCount_;
+         } else {
+             exportTruncated_ = true;
+         }
+diff --git a/src/app/app.h b/src/app/app.h
+index ae1ac77..2ad6743 100644
+--- a/src/app/app.h
++++ b/src/app/app.h
+@@ -154,7 +154,9 @@ private:
+     float lastSnrDb_ = 0.0f;
+     char recoveryNote_[64] = {};
+ 
+-    // derived-export index, in PSRAM when available
++    // derived-export index. EspHub port: kept as fixed-size records in the
++    // session directory on microSD (export.idx) instead of PSRAM, which the
++    // Cardputer ADV does not have.
+     struct ExportPoint {
+         Coord coord;
+         float altitudeM;
+@@ -163,7 +165,6 @@ private:
+         uint8_t band;
+         uint8_t kind;      // QueuedSample::Kind
+     };
+-    ExportPoint* exportPoints_ = nullptr;
+     size_t exportCount_ = 0;
+     bool exportTruncated_ = false;
+ 
+diff --git a/src/hal/gnss.cpp b/src/hal/gnss.cpp
+index 212cb56..90e5494 100644
+--- a/src/hal/gnss.cpp
++++ b/src/hal/gnss.cpp
+@@ -11,10 +11,12 @@ HardwareSerial g_serial(1);
+ }  // namespace
+ 
+ bool Gnss::begin() {
+-    g_serial.begin(kGnssBaud, SERIAL_8N1, pins::kGnssRx, pins::kGnssTx);
+     // The receiver emits a full NMEA cycle at up to 10 Hz. A generous buffer
+     // means a slow SD flush on the other core cannot cost us sentences.
++    // EspHub port: arduino-esp32 only honours setRxBufferSize() before begin();
++    // called afterwards it logs an error and keeps the default 256-byte buffer.
+     g_serial.setRxBufferSize(2048);
++    g_serial.begin(kGnssBaud, SERIAL_8N1, pins::kGnssRx, pins::kGnssTx);
+     return true;
+ }
+ 
+diff --git a/src/hal/storage.cpp b/src/hal/storage.cpp
+index 95943e6..54e3bb0 100644
+--- a/src/hal/storage.cpp
++++ b/src/hal/storage.cpp
+@@ -14,6 +14,7 @@ File g_sweep;
+ File g_packet;
+ File g_link;
+ File g_track;
++File g_index;   // EspHub port: export.idx, appended during a session
+ 
+ bool appendTo(File& f, const std::string& path, const std::string& header,
+               const std::string& row, uint32_t* bytes, uint32_t* errors) {
+@@ -90,6 +91,7 @@ void Storage::closeSession() {
+     if (g_packet) g_packet.close();
+     if (g_link) g_link.close();
+     if (g_track) g_track.close();
++    if (g_index) g_index.close();
+     sessionOpen_ = false;
+ }
+ 
+@@ -129,6 +131,7 @@ void Storage::flushNow() {
+     if (g_packet) g_packet.flush();
+     if (g_link) g_link.flush();
+     if (g_track) g_track.flush();
++    if (g_index) g_index.flush();
+ }
+ 
+ bool Storage::writeFile(const std::string& relativePath, const std::string& contents) {
+@@ -150,6 +153,78 @@ bool Storage::writeFile(const std::string& relativePath, const std::string& cont
+     return true;
+ }
+ 
++bool Storage::appendFile(const std::string& relativePath, const std::string& contents) {
++    if (!mounted_ || sessionPath_.empty()) return false;
++    if (contents.empty()) return true;
++    const std::string path = sessionPath_ + "/" + relativePath;
++    File f = SD.open(path.c_str(), FILE_APPEND);
++    if (!f) {
++        ++writeErrors_;
++        lastError_ = "could not open file for appending";
++        return false;
++    }
++    const size_t written = f.print(contents.c_str());
++    f.close();
++    if (written != contents.size()) {
++        ++writeErrors_;
++        return false;
++    }
++    bytesWritten_ += written;
++    return true;
++}
++
++bool Storage::renameFile(const std::string& fromRelative, const std::string& toRelative) {
++    if (!mounted_ || sessionPath_.empty()) return false;
++    const std::string from = sessionPath_ + "/" + fromRelative;
++    const std::string to = sessionPath_ + "/" + toRelative;
++    if (SD.exists(to.c_str())) SD.remove(to.c_str());
++    if (!SD.rename(from.c_str(), to.c_str())) {
++        ++writeErrors_;
++        lastError_ = "could not rename export";
++        return false;
++    }
++    return true;
++}
++
++bool Storage::removeFile(const std::string& relativePath) {
++    if (!mounted_ || sessionPath_.empty()) return false;
++    return SD.remove((sessionPath_ + "/" + relativePath).c_str());
++}
++
++bool Storage::appendIndex(const void* record, size_t len) {
++    if (!sessionOpen_ || record == nullptr) return false;
++    if (!g_index) {
++        g_index = SD.open((sessionPath_ + "/export.idx").c_str(), FILE_APPEND);
++        if (!g_index) {
++            ++writeErrors_;
++            return false;
++        }
++    }
++    const size_t written = g_index.write(static_cast<const uint8_t*>(record), len);
++    if (written != len) {
++        ++writeErrors_;
++        return false;
++    }
++    bytesWritten_ += written;
++    return true;
++}
++
++bool Storage::openIndexForRead() {
++    if (g_index) g_index.close();
++    if (!mounted_ || sessionPath_.empty()) return false;
++    g_index = SD.open((sessionPath_ + "/export.idx").c_str(), FILE_READ);
++    return static_cast<bool>(g_index);
++}
++
++size_t Storage::readIndex(void* record, size_t len) {
++    if (!g_index || record == nullptr) return 0;
++    return g_index.read(static_cast<uint8_t*>(record), len);
++}
++
++void Storage::closeIndex() {
++    if (g_index) g_index.close();
++}
++
+ bool Storage::readFile(const std::string& relativePath, std::string* out) {
+     if (!mounted_ || out == nullptr || sessionPath_.empty()) return false;
+     const std::string path = sessionPath_ + "/" + relativePath;
+diff --git a/src/hal/storage.h b/src/hal/storage.h
+index 8ffc1d7..68ee45f 100644
+--- a/src/hal/storage.h
++++ b/src/hal/storage.h
+@@ -42,6 +42,16 @@ public:
+     // Whole-file writes, used for the derived exports at session close.
+     bool writeFile(const std::string& relativePath, const std::string& contents);
+     bool readFile(const std::string& relativePath, std::string* out);
++
++    // EspHub port: chunked exports and an on-card export index (export.idx)
++    // replacing upstream's PSRAM-only index.
++    bool appendFile(const std::string& relativePath, const std::string& contents);
++    bool renameFile(const std::string& fromRelative, const std::string& toRelative);
++    bool removeFile(const std::string& relativePath);
++    bool appendIndex(const void* record, size_t len);
++    bool openIndexForRead();
++    size_t readIndex(void* record, size_t len);
++    void closeIndex();
+     bool exists(const std::string& relativePath) const;
+ 
+     // Finds a session directory that has canonical CSVs but no derived exports,

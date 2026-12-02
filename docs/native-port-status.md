@@ -22,6 +22,7 @@ All nine build as native ESP-IDF applications with stock ESP-IDF v5.5.4 and EspH
 
 - **Already integrated prior to this batch**: `m5stack/M5Cardputer-UserDemo` (`factory-demo`, `userdemo-plus`), `78/xiaozhi-esp32` (`xiaozhi`, `xiaozhi-cardputer`, `xiaozhi-adv-car`), `slowlane112/Cardputer_8_Bit_Tape_Loader` (`tape-loader`), `zspuspoki/CardPuterAdvancedDoom` (`doom-adv`, PR #9).
 - **Outside native ESP-IDF scope**: 172 Arduino / PlatformIO-Arduino repositories, 24 binary/README-only repositories, 6 Python/MicroPython-only repositories, 1 Rust repository (`TacoDelPaco/stickzero`), 3 unavailable/404 repositories.
+  - Exception: Arduino / PlatformIO-Arduino sources are ported only when a user explicitly requests them, as arduino-esp32 3.x ESP-IDF components on the same stock IDF/SDK baseline. See [User-requested Arduino-as-component ports](#user-requested-arduino-as-component-ports).
 - **Native ESP-IDF / hybrid repositories explicitly excluded (verified reasons)**:
   - `BeanPieChen/MicroPythonShell`: MicroPython runtime explicitly cancelled by the owner; its source integration and private EspHub draft were removed.
   - `indecenti/NucleoOs`: PolyForm Noncommercial License 1.0.0 (non-commercial restriction).
@@ -34,6 +35,18 @@ All nine build as native ESP-IDF applications with stock ESP-IDF v5.5.4 and EspH
   - `wisnc/crub`: Custom bootloader/launcher (`bootloader_components`) with no license.
   - `Eun0us/Shell-ESP32`: Generic UART ESP32 shell without Cardputer display/keyboard drivers and no license.
   - `0xhalloween/Flipper-Zero-ESP32-ADV` & `ElicoftZ/Flipper-Zero-meets-M5Stack-Cardputer`: Unresolved ESP32/ADV contribution permission gap (and ElicoftZ additionally patches closed-source `libnet80211.a`). Detailed below.
+
+## User-requested Arduino-as-component ports
+
+These Arduino / PlatformIO-Arduino applications fall outside the native-only audit scope above. They are integrated only because a user explicitly asked for them. Each one:
+
+- builds `espressif/arduino-esp32` 3.3.x as an ESP-IDF component, following the `userdemo-plus` precedent, on stock ESP-IDF v5.5.4 + EspHub SDK v9.1.0 without PSRAM;
+- keeps `CONFIG_AUTOSTART_ARDUINO=n`, so `app_main` runs Esc recovery and SDK startup first;
+- never adds an NVS erase.
+
+| Project | Boards | License | Source integration | Important conditions |
+|---|---|---|---|---|
+| [lorascout](../projects/lorascout/README.md) | `cardputer-adv` | MIT (+ LGPL-2.1 arduino-esp32) | `meister5/lorascout@66e76fb8` LoRa coverage mapper; upstream `setup()`/`loop()` in a core-1 loop task, `initArduino()` skipped; port patch for the GNSS UART buffer and PSRAM-free maps (on-card export index, streamed GeoJSON/KML/GPX) | Cap LoRa-1262 + GNSS fix + microSD; 868–923 MHz with mandatory region choice; upstream already drives PI4IOE5V6408 P0 for the antenna switch; radio/GNSS/SD unverified on hardware |
 
 ## Flipper ADV: buildable prototype, not a distributable project yet
 

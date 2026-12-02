@@ -10,6 +10,7 @@ const projects = [
   { slug: "baitnswitch", entry: "bs_app_main", managedWifi: true },
   { slug: "breezybox", entry: "breezybox_native_main", managedWifi: false },
   { slug: "cardstick-ai", entry: "cardstick_ai_native_main", managedWifi: false },
+  { slug: "lorascout", entry: "lorascout_main", managedWifi: true },
   { slug: "m5gemini", entry: "m5gemini_main", managedWifi: false },
   { slug: "m5monsterc5", entry: "m5monsterc5_native_main", managedWifi: true },
   { slug: "m5tuna", entry: "m5tuna_native_main", managedWifi: true },

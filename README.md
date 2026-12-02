@@ -19,6 +19,7 @@ EspHub projects and firmware examples for the **M5Stack Cardputer** series (`m5s
 | `cardstick-ai` | [CARDSTICK AI voice & text assistant (own API key)](projects/cardstick-ai/README.md) | `m5stack/cardputer`, `m5stack/cardputer-adv` | `a289eb0e-9c9c-495e-8100-430e7d9e2cea` |
 | `doom-adv` | [Doom ADV (bring your own converted IWAD)](projects/doom-adv/README.md) | `m5stack/cardputer-adv` | `b21050c8-3a40-492a-8bd3-84df3aa906bb` |
 | `factory-demo` | Cardputer-Adv Factory Demo | `m5stack/cardputer-adv` | `2ee57a62-f7c0-4a27-88ef-1b516c2c3a4e` |
+| `lorascout` | [lorascout LoRa coverage mapper (Cap LoRa-1262 + GNSS + microSD)](projects/lorascout/README.md) | `m5stack/cardputer-adv` | `11fe526c-81e3-4365-b745-e857728035a4` |
 | `m5gemini` | [M5Gemini Live voice assistant (own API key)](projects/m5gemini/README.md) | `m5stack/cardputer-adv` | `c8553cc5-8db8-46b7-a12f-24de739d1685` |
 | `m5monsterc5` | [M5MonsterC5 Companion (JanOS UI)](projects/m5monsterc5/README.md) | `m5stack/cardputer`, `m5stack/cardputer-adv` | `8b9246cb-53bc-48ad-b7e7-82c6305d4e79` |
 | `m5tuna` | [M5Tuna chromatic tuner](projects/m5tuna/README.md) | `m5stack/cardputer-adv` | `4b54025e-4367-429b-893d-8694b409c2d4` |
@@ -73,6 +74,8 @@ The native [M5Gemini](projects/m5gemini/THIRD_PARTY_NOTICES.md),
 [M5MonsterC5 Companion](projects/m5monsterc5/THIRD_PARTY_NOTICES.md) and
 [USB of Babel](projects/babel-usb/THIRD_PARTY_NOTICES.md) integrations preserve
 their respective MIT, GPL, AGPL, and CC BY-SA grants and dependency notices.
+The user-requested Arduino-as-component port of [lorascout](projects/lorascout/THIRD_PARTY_NOTICES.md)
+keeps its MIT grant and the LGPL-2.1 arduino-esp32 core notice.
 Plai's unverified stock media and M5Gemini/CARDSTICK AI's reused alert samples
 and product artwork are replaced with original integration assets.
 Build success is not hardware, radio, USB or live-service acceptance; each project's
@@ -85,6 +88,7 @@ README lists its external requirements and verification gaps.
 ## Native App startup and installation
 
 M5Gemini, CARDSTICK AI, BreezyBox, and SecTrustKey own their upstream Wi-Fi policies (station/AP UI, on-demand shell `wifi`, or radio-off default with on-demand NTP); M5Tuna, Plai, BaitnSwitch, M5MonsterC5 Companion, and USB of Babel use SDK-managed Wi-Fi (`eh_manage_wifi()`). All nine initialize an app-owned SNTP clock on station IP events for cold-boot TLS certificate validation; the SDK starts SNTP automatically only in Launcher mode. Existing clock services are respected, and no extra Wi-Fi manager is added.
+lorascout (user-requested Arduino-as-component port) also uses SDK-managed Wi-Fi and the app-owned SNTP clock; it does not call `initArduino()`, whose NVS recovery path could erase shared NVS.
 
 Install standalone `app.bin` files through normal EspHub App OTA, which resolves the device's actual partition table. Newly provisioned devices may have 960 KiB Launcher slots/app offset `0x200000`, while existing devices retain older layouts. Building these apps does not migrate that prefix. Never use IDF's generic `app-flash` command, which can target Launcher A rather than the application slot.
 
