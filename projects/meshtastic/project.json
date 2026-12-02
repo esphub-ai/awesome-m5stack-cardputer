@@ -11,5 +11,17 @@
     "meshtastic",
     "lora"
   ],
-  "author_id": "esphub"
+  "author_id": "esphub",
+  "images": [
+    {
+      "file": "images/cover.png",
+      "is_cover": true
+    },
+    {
+      "file": "images/screen2.png"
+    },
+    {
+      "file": "images/screen3.png"
+    }
+  ]
 }
