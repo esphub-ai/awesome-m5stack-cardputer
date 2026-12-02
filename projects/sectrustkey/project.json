@@ -1,7 +1,7 @@
 {
   "id": "f8752dfe-776f-4dd5-8ef0-a5c07034dc17",
   "name": "SecTrustKey",
-  "description": "Native ESP-IDF FIDO2 passkey, OpenPGP, PIV and TOTP hardware security key firmware for Cardputer ADV with on-screen confirmation. Uses EspHub data partition fallback when stk_store/fido_store is absent. Hold Esc at startup for EspHub Bootloader.",
+  "description": "EspHub port of TakMashhido/SecTrustKey (commit 97cb168c) for M5Stack Cardputer ADV. Native ESP-IDF FIDO2 passkey, OpenPGP, PIV and TOTP hardware security key firmware for Cardputer ADV with on-screen confirmation. Uses EspHub data partition fallback when stk_store/fido_store is absent. Hold Esc at startup for EspHub Bootloader.",
   "boards": [
     "m5stack/cardputer-adv"
   ],

@@ -1,7 +1,7 @@
 {
   "id": "2a0abb21-5fa4-496b-be3d-f05c246d832e",
   "name": "Xiaozhi AI Assistant",
-  "description": "Official XiaoZhi AI voice assistant firmware (78/xiaozhi-esp32 v2.4.2) for M5Stack Cardputer-Adv with ES8311 audio codec, TCA8418 keyboard Wi-Fi setup UI, LVGL display, and EspHub-managed Wi-Fi and OTA.",
+  "description": "EspHub port of 78/xiaozhi-esp32 (commit e8d8a401) for M5Stack Cardputer ADV. Official XiaoZhi AI voice assistant firmware (78/xiaozhi-esp32 v2.4.2) for M5Stack Cardputer-Adv with ES8311 audio codec, TCA8418 keyboard Wi-Fi setup UI, LVGL display, and EspHub-managed Wi-Fi and OTA.",
   "boards": [
     "m5stack/cardputer-adv"
   ],

@@ -1,7 +1,7 @@
 {
   "id": "e4d80e6b-e999-4ffe-8c93-9f2c54eef6f0",
   "name": "BreezyBox",
-  "description": "Native ESP-IDF BusyBox-inspired Unix shell and virtual terminal system for Cardputer and Cardputer ADV with vi, wget, SSH, BLE keyboard, Lua, and built-in apps. Mounts EspHub LittleFS data partition. Hold Esc at startup for EspHub Bootloader.",
+  "description": "EspHub port of chrisdiana/breezybox-cardputer (commit 0a168b28) for M5Stack Cardputer and M5Stack Cardputer ADV. Native ESP-IDF BusyBox-inspired Unix shell and virtual terminal system for Cardputer and Cardputer ADV with vi, wget, SSH, BLE keyboard, Lua, and built-in apps. Mounts EspHub LittleFS data partition. Hold Esc at startup for EspHub Bootloader.",
   "boards": [
     "m5stack/cardputer",
     "m5stack/cardputer-adv"
