@@ -18,14 +18,6 @@ Source review and implementation date: 2026-12-01. Scope is the full 325-entry M
 
 All nine build as native ESP-IDF applications with stock ESP-IDF v5.5.4 and EspHub SDK v9.1.0 without PSRAM. They keep Esc bootloader recovery, actual-device-table App OTA, and shared NVS (no automatic `nvs_flash_erase()`); no prefix migration, Arduino fallback, or fake substitute application is added. Their real project IDs are registered as private integration drafts. Source pins, licenses, media provenance, and verification boundaries are in each project directory.
 
-## User-requested Arduino ports (exceptions)
-
-The audit scope above excludes Arduino/PlatformIO repositories, and unlicensed repositories stay excluded by default. The repository owner explicitly requested the ports below for the Cardputer ADV + Cap LoRa-1262; they are deliberate exceptions, not a change to the audit criteria. They build upstream's Arduino sources with `espressif/arduino-esp32` 3.3.x as an ESP-IDF component on the same stock ESP-IDF v5.5.4 + EspHub SDK v9.1.0 base without PSRAM (the `userdemo-plus` approach), keep Esc bootloader recovery, actual-device-table App OTA and shared NVS (Arduino's NVS-erasing `initArduino()` is not called), and are registered as private drafts.
-
-| Project | Boards | License | Source integration | Important conditions |
-|---|---|---|---|---|
-| [Cardputer Mesh Terminal](../projects/mesh-terminal/README.md) | `cardputer-adv` | **None: upstream has no license file or grant**; linked `esp32_codec2` package GPL-3.0 | Upstream sketch at `f95938be`, patched only to store history in EspHub `data` and for the Mbed TLS 3 PBKDF2 API | Integrated at the owner's informed decision, not represented as licensed or authorized by the upstream author (who was not contacted); Cap LoRa-1262 + antenna required, transmit off until the antenna check; upstream TW plan 920.125–922.725 MHz, 14 dBm; history capacity limited by the device's `data` partition; hardware unverified |
-
 ## Full M5Burner Cardputer ADV catalog audit (325 entries / 244 repos)
 
 - **Already integrated prior to this batch**: `m5stack/M5Cardputer-UserDemo` (`factory-demo`, `userdemo-plus`), `78/xiaozhi-esp32` (`xiaozhi`, `xiaozhi-cardputer`, `xiaozhi-adv-car`), `slowlane112/Cardputer_8_Bit_Tape_Loader` (`tape-loader`), `zspuspoki/CardPuterAdvancedDoom` (`doom-adv`, PR #9).
@@ -55,6 +47,9 @@ These Arduino / PlatformIO-Arduino applications fall outside the native-only aud
 | Project | Boards | License | Source integration | Important conditions |
 |---|---|---|---|---|
 | [lorascout](../projects/lorascout/README.md) | `cardputer-adv` | MIT (+ LGPL-2.1 arduino-esp32) | `meister5/lorascout@66e76fb8` LoRa coverage mapper; upstream `setup()`/`loop()` in a core-1 loop task, `initArduino()` skipped; port patch for the GNSS UART buffer and PSRAM-free maps (on-card export index, streamed GeoJSON/KML/GPX) | Cap LoRa-1262 + GNSS fix + microSD; 868–923 MHz with mandatory region choice; upstream already drives PI4IOE5V6408 P0 for the antenna switch; radio/GNSS/SD unverified on hardware |
+| [Cardputer Mesh Terminal](../projects/mesh-terminal/README.md) | `cardputer-adv` | **None: upstream has no license file or grant** (statically linked `esp32_codec2` package GPL-3.0; LGPL-2.1 arduino-esp32) | `dfanx/Cardputer-Mesh-Terminal@f95938be` off-grid LoRa group terminal; upstream `setup()`/`loop()` on a 32 KiB loop task, `initArduino()` skipped; port patch only moves history to the EspHub `data` partition and ports PBKDF2 to Mbed TLS 3 | Integrated at the repository owner's informed decision; not represented as licensed or authorized by the upstream author (not contacted); Cap LoRa-1262 + antenna, transmit off until the antenna check; fixed upstream TW plan 920.125–922.725 MHz, 14 dBm; history limited by `data` size; upstream already drives PI4IOE5V6408 P0 for the antenna switch; radio/GNSS/voice/storage unverified on hardware |
+
+Unlicensed repositories remain excluded by default (for example `wisnc/crub` and `Eun0us/Shell-ESP32` above). Cardputer Mesh Terminal is a deliberate, owner-approved exception to that rule, recorded as such in its README and notices; it does not change the default.
 
 ## Flipper ADV: buildable prototype, not a distributable project yet
 
