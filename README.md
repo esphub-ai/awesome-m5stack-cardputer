@@ -93,8 +93,7 @@ README lists its external requirements and verification gaps.
 
 M5Gemini, CARDSTICK AI, BreezyBox, and SecTrustKey own their upstream Wi-Fi policies (station/AP UI, on-demand shell `wifi`, or radio-off default with on-demand NTP); M5Tuna, Plai, BaitnSwitch, M5MonsterC5 Companion, and USB of Babel use SDK-managed Wi-Fi (`eh_manage_wifi()`). All nine initialize an app-owned SNTP clock on station IP events for cold-boot TLS certificate validation; the SDK starts SNTP automatically only in Launcher mode. Existing clock services are respected, and no extra Wi-Fi manager is added.
 lorascout (user-requested Arduino-as-component port) also uses SDK-managed Wi-Fi and the app-owned SNTP clock; it does not call `initArduino()`, whose NVS recovery path could erase shared NVS.
-
-Cardputer Mesh Terminal runs its upstream Arduino sketch with arduino-esp32 as an ESP-IDF component; it also uses SDK-managed Wi-Fi and app-owned SNTP, and does not call Arduino's NVS-erasing `initArduino()`.
+Cardputer Mesh Terminal (user-requested Arduino-as-component port) likewise uses SDK-managed Wi-Fi and the app-owned SNTP clock and does not call `initArduino()`.
 
 Install standalone `app.bin` files through normal EspHub App OTA, which resolves the device's actual partition table. Newly provisioned devices may have 960 KiB Launcher slots/app offset `0x200000`, while existing devices retain older layouts. Building these apps does not migrate that prefix. Never use IDF's generic `app-flash` command, which can target Launcher A rather than the application slot.
 
