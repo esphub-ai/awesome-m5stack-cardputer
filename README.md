@@ -24,6 +24,7 @@ EspHub projects and firmware examples for the **M5Stack Cardputer** series (`m5s
 | `m5monsterc5` | [M5MonsterC5 Companion (JanOS UI)](projects/m5monsterc5/README.md) | `m5stack/cardputer`, `m5stack/cardputer-adv` | `8b9246cb-53bc-48ad-b7e7-82c6305d4e79` |
 | `m5tuna` | [M5Tuna chromatic tuner](projects/m5tuna/README.md) | `m5stack/cardputer-adv` | `4b54025e-4367-429b-893d-8694b409c2d4` |
 | `mesh-terminal` | [Cardputer Mesh Terminal LoRa group messenger (Cap LoRa-1262, upstream unlicensed)](projects/mesh-terminal/README.md) | `m5stack/cardputer-adv` | `c3b78869-f37a-420d-a688-e31d84880181` |
+| `meshtastic` | [Meshtastic official firmware (Cap LoRa-1262)](projects/meshtastic/README.md) | `m5stack/cardputer-adv` | `d5e15082-1c09-41b1-aa5c-c29bf8dce0f2` |
 | `plai` | [Plai LoRa messenger (SX1262 CAP + microSD)](projects/plai/README.md) | `m5stack/cardputer-adv` | `030935f4-7a58-4e53-a42c-eeb8aaa5f977` |
 | `ruview-csi` | RuView Wi-Fi CSI Node | `m5stack/cardputer`, `m5stack/cardputer-adv` | `cb4b9518-4499-47bb-b5c4-ca9911f432a1` |
 | `sectrustkey` | [SecTrustKey FIDO2/OpenPGP/PIV/TOTP security key](projects/sectrustkey/README.md) | `m5stack/cardputer-adv` | `f8752dfe-776f-4dd5-8ef0-a5c07034dc17` |
@@ -66,6 +67,7 @@ The repository's MIT license covers its original integration code, not all fetch
 applications or game data. See [Doom ADV's notices](projects/doom-adv/THIRD_PARTY_NOTICES.md)
 for the GPL engine and separate asset requirements. Doom ADV does **not** bundle a WAD.
 The native [M5Gemini](projects/m5gemini/THIRD_PARTY_NOTICES.md),
+[Meshtastic](projects/meshtastic/THIRD_PARTY_NOTICES.md),
 [M5Tuna](projects/m5tuna/THIRD_PARTY_NOTICES.md),
 [Plai](projects/plai/THIRD_PARTY_NOTICES.md),
 [CARDSTICK AI](projects/cardstick-ai/THIRD_PARTY_NOTICES.md),

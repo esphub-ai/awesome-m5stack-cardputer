@@ -1,0 +1,27 @@
+{
+  "id": "d5e15082-1c09-41b1-aa5c-c29bf8dce0f2",
+  "name": "Meshtastic",
+  "description": "EspHub port of meshtastic/firmware (commit 54e0d8d0) for M5Stack Cardputer ADV. Official Meshtastic 2.7.26 LoRa mesh firmware with its on-device screen and keyboard UI for messaging, nodes, position and telemetry. Requires an M5Stack Cap LoRa-1262 (SX1262 + GNSS); the radio covers 868-923 MHz and the LoRa region stays UNSET until you choose the one legal where you operate. Bluetooth is not included in this port; configure over USB serial or Meshtastic-owned Wi-Fi. Hold Esc at boot to return to EspHub Bootloader. LoRa radio, GNSS, Wi-Fi, audio and keyboard operation are not yet verified on hardware.",
+  "boards": [
+    "m5stack/cardputer-adv"
+  ],
+  "upstream": "https://github.com/meshtastic/firmware/tree/54e0d8d0ab2ff56b3a9ce967e53f79e49af560fb",
+  "tags": [
+    "communication",
+    "meshtastic",
+    "lora"
+  ],
+  "author_id": "esphub",
+  "images": [
+    {
+      "file": "images/cover.png",
+      "is_cover": true
+    },
+    {
+      "file": "images/screen2.png"
+    },
+    {
+      "file": "images/screen3.png"
+    }
+  ]
+}
