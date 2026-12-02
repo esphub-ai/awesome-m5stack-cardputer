@@ -37,6 +37,18 @@ constexpr int kNumRanges = sizeof(kRangesKm) / sizeof(kRangesKm[0]);
 
 constexpr float kPi = 3.14159265f;
 
+// Keep TLS handshakes and JSON parsing off core 0, where app_main (the UI loop)
+// is pinned; otherwise this higher-priority task starves the radar animation.
+constexpr BaseType_t kRadarTaskCore = 1;
+// Skip a source that explicitly refuses us instead of paying a TLS handshake
+// for the same refusal on every refresh.
+constexpr uint32_t kFr24BackoffMinMs = 5 * 60 * 1000;
+constexpr uint32_t kFr24BackoffMaxMs = 60 * 60 * 1000;
+
+uint32_t nowMs() {
+    return static_cast<uint32_t>(esp_timer_get_time() / 1000);
+}
+
 void computeDistBearing(float lat1, float lon1, float lat2, float lon2,
                         float& dist_km, float& bearing_deg) {
     float r1 = lat1 * kPi / 180.0f;
@@ -156,11 +168,11 @@ void insertNearest(Aircraft* list, int& count, int max_n, const Aircraft& ac) {
 void SkyRadar::start() {
     mu_ = xSemaphoreCreateMutex();
     snap_.range_km = kRangesKm[range_idx_];
-    xTaskCreate(taskEntry, "sky_radar", 10240, this, 3, nullptr);
+    xTaskCreatePinnedToCore(taskEntry, "sky_radar", 10240, this, 3, nullptr, kRadarTaskCore);
 }
 
 void SkyRadar::getSnapshot(RadarSnapshot& out) {
-    if (mu_ && xSemaphoreTake(mu_, pdMS_TO_TICKS(50)) == pdTRUE) {
+    if (mu_ && xSemaphoreTake(mu_, 0) == pdTRUE) {
         out = snap_;
         xSemaphoreGive(mu_);
     }
@@ -267,7 +279,7 @@ bool SkyRadar::detectIpLocation() {
     return ok;
 }
 
-bool SkyRadar::fetchFr24(float lat, float lon, float range_km) {
+SkyRadar::FetchResult SkyRadar::fetchFr24(float lat, float lon, float range_km) {
     float dlat = range_km / 111.0f;
     float cos_lat = std::cos(lat * kPi / 180.0f);
     if (cos_lat < 0.2f) cos_lat = 0.2f;
@@ -288,17 +300,19 @@ bool SkyRadar::fetchFr24(float lat, float lon, float range_km) {
     cfg.crt_bundle_attach = esp_crt_bundle_attach;
 
     esp_http_client_handle_t client = esp_http_client_init(&cfg);
-    if (!client) return false;
+    if (!client) return FetchResult::kFailed;
     esp_http_client_set_header(client, "Accept", "application/json");
     esp_http_client_set_header(client, "Origin", "https://www.flightradar24.com");
     esp_http_client_set_header(client, "Referer", "https://www.flightradar24.com/");
 
     int found_count = 0;
     bool http_ok = false;
+    bool refused = false;
 
     if (esp_http_client_open(client, 0) == ESP_OK) {
         esp_http_client_fetch_headers(client);
         int code = esp_http_client_get_status_code(client);
+        refused = (code == 401 || code == 403 || code == 429);
         if (code == 200) {
             http_ok = true;
             // Stream-parse [...] arrays directly using member scratch buffers
@@ -364,12 +378,12 @@ bool SkyRadar::fetchFr24(float lat, float lon, float range_km) {
             snap_.count = found_count;
             std::snprintf(snap_.source, sizeof(snap_.source), "FR24");
             std::snprintf(snap_.status, sizeof(snap_.status), "%d LIVE", found_count);
-            snap_.last_update_ms = static_cast<uint32_t>(esp_timer_get_time() / 1000);
+            snap_.last_update_ms = nowMs();
             xSemaphoreGive(mu_);
         }
-        return true;
+        return FetchResult::kOk;
     }
-    return false;
+    return refused ? FetchResult::kRefused : FetchResult::kFailed;
 }
 
 bool SkyRadar::fetchAdsbLol(float lat, float lon, float range_km) {
@@ -467,7 +481,7 @@ bool SkyRadar::fetchAdsbLol(float lat, float lon, float range_km) {
             std::snprintf(snap_.source, sizeof(snap_.source), "ADSB.LOL");
             std::snprintf(snap_.status, sizeof(snap_.status),
                           found_count > 0 ? "%d LIVE" : "0 IN RANGE", found_count);
-            snap_.last_update_ms = static_cast<uint32_t>(esp_timer_get_time() / 1000);
+            snap_.last_update_ms = nowMs();
             xSemaphoreGive(mu_);
         }
     }
@@ -511,7 +525,7 @@ void SkyRadar::taskLoop() {
             refresh_now_ = true;
         }
 
-        uint32_t now_ms = static_cast<uint32_t>(esp_timer_get_time() / 1000);
+        uint32_t now_ms = nowMs();
         if (refresh_now_ || (now_ms - last_fetch_ms >= 10000)) {
             refresh_now_ = false;
             float lat = 0.0f, lon = 0.0f, rng = 100.0f;
@@ -523,7 +537,23 @@ void SkyRadar::taskLoop() {
                 xSemaphoreGive(mu_);
             }
 
-            bool ok = fetchFr24(lat, lon, rng);
+            bool ok = false;
+            bool fr24_backing_off = fr24_backoff_ms_ != 0 &&
+                                    static_cast<int32_t>(nowMs() - fr24_retry_at_ms_) < 0;
+            if (!fr24_backing_off) {
+                FetchResult fr = fetchFr24(lat, lon, rng);
+                if (fr == FetchResult::kOk) {
+                    ok = true;
+                    fr24_backoff_ms_ = 0;
+                } else if (fr == FetchResult::kRefused) {
+                    fr24_backoff_ms_ = fr24_backoff_ms_ == 0
+                                           ? kFr24BackoffMinMs
+                                           : std::min(fr24_backoff_ms_ * 2, kFr24BackoffMaxMs);
+                    fr24_retry_at_ms_ = nowMs() + fr24_backoff_ms_;
+                    ESP_LOGW(TAG, "FR24 refused, using adsb.lol only for %lu s",
+                             static_cast<unsigned long>(fr24_backoff_ms_ / 1000));
+                }
+            }
             if (!ok) {
                 ok = fetchAdsbLol(lat, lon, rng);
             }
@@ -538,7 +568,7 @@ void SkyRadar::taskLoop() {
                 snap_.fetching = false;
                 xSemaphoreGive(mu_);
             }
-            last_fetch_ms = static_cast<uint32_t>(esp_timer_get_time() / 1000);
+            last_fetch_ms = nowMs();
         }
 
         vTaskDelay(pdMS_TO_TICKS(200));
