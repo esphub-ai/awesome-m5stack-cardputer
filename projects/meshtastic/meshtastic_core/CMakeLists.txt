@@ -8,7 +8,9 @@
 #
 # A project may provide ${EH_PROJECT_DIR}/meshtastic_overlay.cmake to append
 # MESHTASTIC_OVERLAY_PATCH_COMMAND / MESHTASTIC_OVERLAY_SOURCES /
-# MESHTASTIC_OVERLAY_INCLUDES / MESHTASTIC_OVERLAY_DEFINES (used by meshtastic-adv).
+# MESHTASTIC_OVERLAY_INCLUDES / MESHTASTIC_OVERLAY_DEFINES and
+# MESHTASTIC_OVERLAY_LIB_PATCH_DIRS (<dir>/<lib>.patch), used by meshtastic-adv
+# and the QEMU simulation harness in qemu/.
 set(MESHTASTIC_COMMIT 54e0d8d0ab2ff56b3a9ce967e53f79e49af560fb)
 set(MESHTASTIC_VERSION_SHORT 2.7.26)
 set(MESHTASTIC_VERSION_LONG 2.7.26.54e0d8d)
@@ -20,6 +22,7 @@ if(NOT CMAKE_BUILD_EARLY_EXPANSION)
     set(MESHTASTIC_OVERLAY_SOURCES "")
     set(MESHTASTIC_OVERLAY_INCLUDES "")
     set(MESHTASTIC_OVERLAY_DEFINES "")
+    set(MESHTASTIC_OVERLAY_LIB_PATCH_DIRS "")
     if(EXISTS "${EH_PROJECT_DIR}/meshtastic_overlay.cmake")
         include("${EH_PROJECT_DIR}/meshtastic_overlay.cmake")
     endif()
@@ -48,8 +51,14 @@ if(NOT CMAKE_BUILD_EARLY_EXPANSION)
         list(GET MESHTASTIC_LIB_DEPS ${j} url)
         list(GET MESHTASTIC_LIB_DEPS ${k} sha)
         set(patch "")
-        if(EXISTS "${core}/patches/${name}.patch")
-            set(patch PATCH_COMMAND git apply --no-index --whitespace=nowarn "${core}/patches/${name}.patch")
+        set(patch_files "")
+        foreach(patch_dir "${core}/patches" ${MESHTASTIC_OVERLAY_LIB_PATCH_DIRS})
+            if(EXISTS "${patch_dir}/${name}.patch")
+                list(APPEND patch_files "${patch_dir}/${name}.patch")
+            endif()
+        endforeach()
+        if(patch_files)
+            set(patch PATCH_COMMAND git apply --no-index --whitespace=nowarn ${patch_files})
         endif()
         FetchContent_Declare(mtlib_${name} URL "${url}" URL_HASH SHA256=${sha} ${patch})
         FetchContent_GetProperties(mtlib_${name})
