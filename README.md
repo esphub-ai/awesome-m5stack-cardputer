@@ -2,6 +2,15 @@
 
 EspHub projects and firmware examples for the **M5Stack Cardputer** series (`m5stack/cardputer`, `m5stack/cardputer-adv`).
 
+## On EspHub
+
+[EspHub](https://esphub.ai) gives coding agents such as Claude Code, Codex, and Cursor MCP tools to build, wirelessly OTA-flash, roll back, and remotely access ESP32 boards. The projects in this repository are published to the EspHub catalog and can be installed over the air.
+
+- **Board pages:** [M5Stack Cardputer](https://esphub.ai/boards/m5stack/cardputer) · [M5Stack Cardputer-Adv](https://esphub.ai/boards/m5stack/cardputer-adv)
+- **Project pages:** [USB of Babel](https://esphub.ai/projects/usb-of-babel) · [BreezyBox](https://esphub.ai/projects/breezybox) · [CARDSTICK AI](https://esphub.ai/projects/cardstick-ai) · [Doom ADV](https://esphub.ai/projects/doom-adv) · [Cardputer-Adv Factory Demo](https://esphub.ai/projects/cardputer-adv-factory-demo) · [lorascout LoRa Coverage Mapper](https://esphub.ai/projects/lorascout-lora-coverage-mapper) · [M5Gemini](https://esphub.ai/projects/m5gemini) · [M5MonsterC5 Companion](https://esphub.ai/projects/m5monsterc5-companion) · [M5Tuna](https://esphub.ai/projects/m5tuna) · [Cardputer Mesh Terminal](https://esphub.ai/projects/cardputer-mesh-terminal) · [Meshtastic](https://esphub.ai/projects/meshtastic) · [Plai](https://esphub.ai/projects/plai) · [RuView Wi-Fi CSI Node](https://esphub.ai/projects/ruview-wi-fi-csi-node) · [SecTrustKey](https://esphub.ai/projects/sectrustkey) · [Cardputer-Adv Sky & RF Deck](https://esphub.ai/projects/cardputer-adv-sky-rf-deck) · [Cardputer 8-Bit Tape Loader](https://esphub.ai/projects/cardputer-8-bit-tape-loader) · [Cardputer-Adv UserDemo Plus](https://esphub.ai/projects/cardputer-adv-userdemo-plus) · [Xiaozhi Adv Car](https://esphub.ai/projects/xiaozhi-adv-car) · [Xiaozhi Cardputer](https://esphub.ai/projects/xiaozhi-cardputer) · [Xiaozhi AI Voice Assistant](https://esphub.ai/projects/xiaozhi-ai-voice-assistant)
+- **Compare:** [ESP32-S3 boards with display](https://esphub.ai/boards/best/esp32-s3-display) · [ESP32 boards for voice & AI assistants](https://esphub.ai/boards/best/esp32-voice-ai) · [Battery-powered ESP32 boards](https://esphub.ai/boards/best/esp32-battery)
+- **Browse:** [All M5Stack boards](https://esphub.ai/boards/m5stack) · [All ESP32 boards](https://esphub.ai/boards) · [All projects](https://esphub.ai/projects)
+
 ## Supported Boards
 
 | Board ID | Model | SoC | Flash | `m5_board_id` |
