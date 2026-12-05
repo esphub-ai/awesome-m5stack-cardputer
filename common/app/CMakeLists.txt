@@ -11,7 +11,7 @@ elseif(NOT DEFINED EH_AGENT_DIR OR "${EH_AGENT_DIR}" STREQUAL "")
         include(FetchContent)
         FetchContent_Populate(eh_agent
             GIT_REPOSITORY https://github.com/esphub-ai/esphub-sdk.git
-            GIT_TAG "${EH_SDK_TAG}"
+            GIT_TAG ff2506d78b833979f37ffe13966ac15994f10263 # TEMP: esphub-sdk fix/tunnel-tls-pool-guard
             SOURCE_DIR "${EH_AGENT_DIR}")
     endif()
 endif()
